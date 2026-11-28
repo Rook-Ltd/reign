@@ -120,8 +120,7 @@ def test_finite_chat_joins_parallel_children_before_final_response(tmp_path, mod
     # Retain native Windows location variables, but never inherited credentials
     # or another session's finite/approval/runtime markers.
     env = {key: os.environ[key] for key in (
-        "PATH", "SYSTEMROOT", "WINDIR", "COMSPEC", "TEMP", "TMP", "LOCALAPPDATA", "APPDATA",
-    ) if key in os.environ}
+        "PATH", "SYSTEMROOT", "WINDIR", "COMSPEC", "TEMP", "TMP", "LOCALAPPDATA", "APPDATA", "REIGN_DISABLE_LAZY_INSTALLS") if key in os.environ}
     env.update(HOME=str(tmp_path), USERPROFILE=str(tmp_path), REIGN_HOME=str(home),
                REIGN_MANAGED_DIR=str(tmp_path / "managed"), TERMINAL_CWD=str(tmp_path),
                OPENAI_BASE_URL=url, OPENAI_API_KEY="local-test-only", PYTHONPATH=str(REPO_ROOT),

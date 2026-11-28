@@ -133,7 +133,10 @@ def run_cli(repo, mode):
                 (token_dir / filename).write_text(value)
         env = {key: value for key, value in os.environ.items()
                if not key.startswith("REIGN_") and not any(part in key for part in ("API_KEY", "TOKEN", "SECRET"))}
-        env.update(HOME=str(home), REIGN_HOME=str(home), PYTHONPATH=str(repo), PYTHONDONTWRITEBYTECODE="1")
+        # The CLI's first run in a fresh home spawns a detached default-plugin install that keeps
+        # writing into the home after the CLI exits, which races the temp-dir cleanup.
+        env.update(HOME=str(home), REIGN_HOME=str(home), PYTHONPATH=str(repo), PYTHONDONTWRITEBYTECODE="1",
+                   REIGN_DISABLE_LAZY_INSTALLS="1")
         command = ["reauth", "fixture"] if mode == "preregistered" else ["login", "fixture", "--flow", "device"]
         argv = [sys.executable, "-m", "reign_cli.main", "mcp", *command]
         if mode == "persistence":

@@ -1100,6 +1100,13 @@ post_replace:
         with:  ""
       - regex: "if: github\\.event_name != 'workflow_dispatch' \\|\\| (contains\\(fromJSON\\('\\[\"all\", \"(?:windows|macos)-desktop\"\\]'\\), inputs\\.route\\))"
         with:  "if: github.event_name == 'workflow_dispatch' && \\1"
+  # Joel's call (2026-11-28): js-autofix opens a bot PR, which Reign's token can't do, so it fails
+  # on every push to main. It runs only on a manual dispatch.
+  - files:
+      - ".github/workflows/js-autofix.yml"
+    replace:
+      - regex: "  push:\n    branches: \\[main\\]\n    paths:\n(?:      - [^\n]*\n)+"
+        with:  ""
   # Joel's call (2026-10-28): upstream's own release and site-maintenance timers don't apply to
   # Reign (the canary publishes to Nous's release channel and fails "Channel repository authority
   # mismatch"; the others skip off upstream's repo), so they run only on a manual dispatch.

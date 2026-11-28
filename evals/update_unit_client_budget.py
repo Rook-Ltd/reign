@@ -12,7 +12,7 @@ catchup = sys.argv[4:] == ["--catchup"]
 if not tag.isalnum():
     raise SystemExit("tag must be alphanumeric")
 home = Path(tempfile.mkdtemp(prefix=f"updater-{tag}-"))
-allowed = {key: os.environ[key] for key in ("PATH", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS") if key in os.environ}
+allowed = {key: os.environ[key] for key in ("PATH", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS", "REIGN_DISABLE_LAZY_INSTALLS") if key in os.environ}
 os.environ.clear()
 os.environ.update(allowed, HOME=str(home), REIGN_HOME=str(home / "reign"))
 sys.path.insert(0, repo)

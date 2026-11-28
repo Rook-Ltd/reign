@@ -113,7 +113,9 @@ def test_ordinary_daemon_keeps_control_auth_and_loop_witness(tmp_path, layout):
         token = secrets.token_urlsafe(32)
         env = {key: os.environ[key] for key in ('PATH', 'LANG', 'TZ') if key in os.environ}
         env.update(HOME=str(user), USERPROFILE=str(user), REIGN_HOME=str(home),
-                   PYTHONPATH=str(root), PYTHONUNBUFFERED='1', REIGN_DASHBOARD_SESSION_TOKEN=token)
+                   PYTHONPATH=str(root), PYTHONUNBUFFERED='1', REIGN_DASHBOARD_SESSION_TOKEN=token,
+                   # No detached default-plugin install outliving the daemon and racing the cleanup.
+                   REIGN_DISABLE_LAZY_INSTALLS='1')
         if layout == 'long-temp':
             temp = tmp_path / ('t' * 120)
             temp.mkdir()
