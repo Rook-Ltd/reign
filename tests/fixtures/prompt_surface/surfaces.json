@@ -2,10 +2,10 @@
   "cli-code.claude": {
     "prompt_tokens": {
       "context": 134,
-      "stable": 1820,
+      "stable": 1826,
       "volatile": 1263
     },
-    "tool_tokens": 9463,
+    "tool_tokens": 9443,
     "tools": [
       "browser_cdp",
       "browser_dialog",
@@ -36,7 +36,7 @@
       "stable": 1215,
       "volatile": 1263
     },
-    "tool_tokens": 9463,
+    "tool_tokens": 9443,
     "tools": [
       "browser_cdp",
       "browser_dialog",
@@ -67,7 +67,7 @@
       "stable": 1637,
       "volatile": 1262
     },
-    "tool_tokens": 9463,
+    "tool_tokens": 9443,
     "tools": [
       "browser_cdp",
       "browser_dialog",
@@ -98,7 +98,7 @@
       "stable": 2410,
       "volatile": 1259
     },
-    "tool_tokens": 9618,
+    "tool_tokens": 9523,
     "tools": [
       "browser_cdp",
       "browser_dialog",
@@ -129,7 +129,7 @@
       "stable": 1215,
       "volatile": 1263
     },
-    "tool_tokens": 9463,
+    "tool_tokens": 9443,
     "tools": [
       "browser_cdp",
       "browser_dialog",
@@ -157,10 +157,10 @@
   "cron.claude": {
     "prompt_tokens": {
       "context": 0,
-      "stable": 1202,
+      "stable": 1009,
       "volatile": 1263
     },
-    "tool_tokens": 9463,
+    "tool_tokens": 9443,
     "tools": [
       "browser_cdp",
       "browser_dialog",
@@ -191,7 +191,7 @@
       "stable": 1484,
       "volatile": 1264
     },
-    "tool_tokens": 10118,
+    "tool_tokens": 10098,
     "tools": [
       "browser_cdp",
       "browser_dialog",
@@ -223,7 +223,7 @@
       "stable": 1234,
       "volatile": 1264
     },
-    "tool_tokens": 9463,
+    "tool_tokens": 9443,
     "tools": [
       "browser_cdp",
       "browser_dialog",
@@ -254,7 +254,7 @@
       "stable": 1321,
       "volatile": 1264
     },
-    "tool_tokens": 9463,
+    "tool_tokens": 9443,
     "tools": [
       "browser_cdp",
       "browser_dialog",

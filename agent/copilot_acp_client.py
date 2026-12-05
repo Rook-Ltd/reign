@@ -136,7 +136,7 @@ def _former_attribute(name: str) -> Any:
     if name in _FORWARDED:
         return getattr(_acp, name)
     if name == "reign_subprocess_env":
-        from tools.environments.local import reign_subprocess_env  # lazy: reign_cli.config may still be importing
+        from terminal_backends.local import reign_subprocess_env  # lazy: reign_cli.config may still be importing
 
         return reign_subprocess_env
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

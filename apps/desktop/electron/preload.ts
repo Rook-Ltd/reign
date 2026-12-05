@@ -289,6 +289,12 @@ contextBridge.exposeInMainWorld('reignDesktop', {
   saveConnectionConfig: payload => ipcRenderer.invoke('reign:connection-config:save', payload),
   applyConnectionConfig: payload => ipcRenderer.invoke('reign:connection-config:apply', payload),
   testConnectionConfig: payload => ipcRenderer.invoke('reign:connection-config:test', payload),
+  // Plugin SDK host.setProfileBackend / clearProfileBackend: main confirms
+  // natively before a plugin's backend serves, or stops serving, a profile.
+  setProfileBackend: payload => ipcRenderer.invoke('reign:profile-backend:set', payload),
+  confirmSetProfileBackend: payload => ipcRenderer.invoke('reign:profile-backend:confirm-set', payload),
+  clearProfileBackend: payload => ipcRenderer.invoke('reign:profile-backend:clear', payload),
+  confirmClearProfileBackend: payload => ipcRenderer.invoke('reign:profile-backend:confirm-clear', payload),
   // Opt-in OS-keychain encryption for stored gateway secrets (default off —
   // see secret-storage-policy.ts). get never touches the OS keychain.
   getSecretStorageEncryption: () => ipcRenderer.invoke('reign:secret-storage:get'),
@@ -357,6 +363,7 @@ contextBridge.exposeInMainWorld('reignDesktop', {
   // rejection the renderer expects — see electron/api-expected-404.ts.
   api: request => ipcRenderer.invoke('reign:api', request).then(unwrapExpectedNotFound),
   notify: payload => ipcRenderer.invoke('reign:notify', payload),
+  notifySupported: () => ipcRenderer.invoke('reign:notify:supported'),
   claimStartupLatency: () => ipcRenderer.invoke('reign:startup-latency:claim'),
   requestMicrophoneAccess: () => ipcRenderer.invoke('reign:requestMicrophoneAccess'),
   readWindowBelow: () => ipcRenderer.invoke('reign:window:readBelow'),
@@ -652,9 +659,10 @@ contextBridge.exposeInMainWorld('reignDesktop', {
     return () => ipcRenderer.removeListener('reign:backend-exit', listener)
   },
   // Soft gateway-mode apply finished tearing down the primary backend. Renderer
-  // should wipe session lists + re-dial without a window reload.
+  // should wipe session lists + re-dial without a window reload. `detail.profile`
+  // names the one profile whose route moved (a plugin's setProfileBackend).
   onConnectionApplied: callback => {
-    const listener = () => callback()
+    const listener = (_event, detail) => callback(detail && typeof detail === 'object' ? detail : {})
     ipcRenderer.on('reign:connection:applied', listener)
 
     return () => ipcRenderer.removeListener('reign:connection:applied', listener)
@@ -672,6 +680,16 @@ contextBridge.exposeInMainWorld('reignDesktop', {
     ipcRenderer.on('reign:power-battery', listener)
 
     return () => ipcRenderer.removeListener('reign:power-battery', listener)
+  },
+  // Whether the user is at this computer, by the OS idle clock where one is trustworthy.
+  presence: {
+    get: () => ipcRenderer.invoke('reign:presence:get'),
+    onChange: callback => {
+      const listener = (_event, snapshot) => callback(snapshot)
+      ipcRenderer.on('reign:presence', listener)
+
+      return () => ipcRenderer.removeListener('reign:presence', listener)
+    }
   },
   onBootProgress: callback => {
     const listener = (_event, payload) => callback(payload)

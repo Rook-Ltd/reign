@@ -28,6 +28,10 @@ class TestHolderSubcommand:
             # unhinted) subcommand candidates — pin that shape honestly
             (r"python -m reign_cli.main -c mysession serve", "serve"),
             (r"C:\bin\reign.exe dashboard", "dashboard"),
+            # `dashboard password` sets the sign-in and exits: not a dashboard server
+            (r"python.exe -m reign_cli.main dashboard password --password-stdin", "dashboard-password"),
+            (r"C:\bin\reign.exe -p work dashboard password", "dashboard-password"),
+            (r"C:\bin\reign.exe dashboard --host password", "dashboard"),
             (r"/usr/local/bin/reign serve", "serve"),
             # no reign entry at all
             (r"python -c import time; time.sleep(3)", None),

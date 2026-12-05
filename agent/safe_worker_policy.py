@@ -27,7 +27,7 @@ class _SafeWorkerPolicy:
 _policy: _SafeWorkerPolicy | None = None
 _bind_lock = Lock()
 _RUNTIME_IMPORTS = frozenset({
-    "run_agent", "model_tools", "reign_cli.config", "reign_cli.env_loader",
+    "run_agent", "tools.schemas", "reign_cli.config", "reign_cli.env_loader",
     "reign_cli.plugins", "providers", "agent.agent_init",
 })
 

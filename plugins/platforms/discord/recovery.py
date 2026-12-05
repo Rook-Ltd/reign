@@ -11,7 +11,7 @@ from contextlib import suppress
 from pathlib import Path
 from typing import Any, Callable
 
-from reign_constants import get_reign_home
+from reign_constants import get_reign_home, mkdir_under_reign_home
 
 logger = logging.getLogger(__name__)
 
@@ -28,9 +28,7 @@ class DiscordRecoveryStore:
         self._reign_home = Path(reign_home or get_reign_home())
 
     def path(self) -> Path:
-        directory = self._reign_home / "gateway"
-        directory.mkdir(parents=True, exist_ok=True)
-        return directory / _DB_FILENAME
+        return mkdir_under_reign_home(self._reign_home / "gateway") / _DB_FILENAME
 
     def call(self, fn: Callable[[sqlite3.Connection], Any], default: Any = None) -> Any:
         try:

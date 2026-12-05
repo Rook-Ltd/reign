@@ -189,7 +189,10 @@ the same file. The README at the pinned commit renders there by default, and
    `requires_reign` is its only floor: set one when the package needs a recent
    Reign (a server declaration key an older release ignores). `version` matches the
    pinned code, and Python dependencies resolve under Reign's core constraints
-   (`reign plugins validate --install-deps` is what CI runs).
+   (`reign plugins validate --install-deps` is what CI runs, on the PR's own Reign;
+   for an entry whose `requires_reign` excludes that Reign, such as a cap below it,
+   only the capability probe that imports the plugin may fail there, and every other
+   check still has to pass).
 15. **No skins or forks of bundled plugins.** A change to a bundled plugin is a
    PR against `reign`, not a competing listing, and vendor-lookalike skins
    are not listed under Nous branding.

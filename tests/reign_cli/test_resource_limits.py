@@ -264,7 +264,7 @@ def test_named_profile_reroute_defers_limit_to_final_process(monkeypatch, tmp_pa
     from reign_cli import main as cli_main
     import reign_cli.profiles
     import reign_constants
-    from tools.environments import local as local_environment
+    from terminal_backends import local as local_environment
 
     calls: list[str] = []
     exec_call: dict[str, object] = {}
