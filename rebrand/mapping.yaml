@@ -262,6 +262,11 @@ post_replace:
         with: 'requires_reign:'
       - regex: '(?s)\A(\s*\{.*?)"requires_hermes"(?=\s*:)'
         with: '\1"requires_reign"'
+  - files:                # URLs are not renamed, but this one names the Reign-built AppImage
+      - "apps/desktop/electron/updater/appimage.test.ts"
+    replace:
+      - plain: "/releases/linux/canary/Hermes-0.99.1-linux-arm64.AppImage'"
+        with: "/releases/linux/canary/Reign-0.99.1-linux-arm64.AppImage'"
   - files:                # the external community plugin keeps its upstream name (catalog entry and install dir)
       - "reign_cli/left_core_migration/platform_use.py"
       - "reign_cli/catalog_platforms.py"
