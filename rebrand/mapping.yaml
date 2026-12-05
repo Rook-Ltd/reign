@@ -262,6 +262,11 @@ post_replace:
         with: 'requires_reign:'
       - regex: '(?s)\A(\s*\{.*?)"requires_hermes"(?=\s*:)'
         with: '\1"requires_reign"'
+  - files:                # Reign ships Rook icons (rebrand/place_images.py); upstream's generator renders the Nous art
+      - ".github/workflows/repo-guards.yml"
+    replace:
+      - plain: "      - name: Regenerate every icon target, verify structure, diff against committed\n        if: ${{ !cancelled() && steps.setup-pm.outcome == 'success' }}\n"
+        with: "      # Reign ships Rook icons (rebrand/place_images.py), not generate-icons output from the\n      # nous-girl art, so this diff would always fail here.\n      - name: Regenerate every icon target, verify structure, diff against committed\n        if: false\n"
   - files:                # Native bundle builders need upstream's private macOS runner; keep Rook builds manual
       - ".github/workflows/pm-bundle.yml"
     replace:
