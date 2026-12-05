@@ -74,7 +74,7 @@ reign chat
 ```
 
 ```text
-/reload-mcp
+/reload mcp
 ```
 
 Ask a read-only question to confirm the tools are live:
@@ -131,7 +131,7 @@ mcp_servers:
       include: [agents]
 ```
 
-Run `/reload-mcp` after changing the config. See [Use MCP with Reign](./use-mcp-with-reign.md) for the full filtering model (`include`/`exclude`, `prompts`, `resources`).
+Run `/reload mcp` after changing the config. See [Use MCP with Reign](./use-mcp-with-reign.md) for the full filtering model (`include`/`exclude`, `prompts`, `resources`).
 
 ## Troubleshooting
 
@@ -154,7 +154,7 @@ reign mcp add --url https://portal.nousresearch.com/mcp --auth oauth reign-cloud
 Reload MCP inside the session and re-check:
 
 ```text
-/reload-mcp
+/reload mcp
 ```
 
 ```text

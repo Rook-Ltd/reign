@@ -106,8 +106,8 @@ foreach ($asset in @(@('Square44x44Logo.png',44,44), @('Square150x150Logo.png',1
   })
   const cases = [
     ['stable', { REIGN_PAYLOAD_TAG: 'v1.2.3' }],
-    ['canary', { REIGN_PAYLOAD_TAG: 'v1.2.3+canary.20260902T000000Z' }],
-    ['canary-update', { REIGN_PAYLOAD_TAG: 'v1.2.3+canary.20260903T000000Z' }],
+    ['canary', { REIGN_PAYLOAD_TAG: 'canary.20260902T000000Z-v1.2.3' }],
+    ['canary-update', { REIGN_PAYLOAD_TAG: 'canary.20260903T000000Z-v1.2.3' }],
     ['commit-a', { REIGN_BUILD_COMMIT: commitA, REIGN_PAYLOAD_VERSION: '1.2.4' }],
     ['commit-b', { REIGN_BUILD_COMMIT: commitB, REIGN_PAYLOAD_VERSION: '1.2.4' }],
     ...[65535, 65536, 0xffffffff].map(sequence => [`channel-${sequence}`, { _REIGN_CHANNEL_REQUEST_JSON: JSON.stringify(channelRequest(sequence)) }]),

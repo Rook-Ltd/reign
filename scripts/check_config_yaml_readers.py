@@ -41,7 +41,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.append(str(ROOT))
 from reign_agent.compat.paths import current_path, original_path
 DEFAULT_TREES = (
-    "reign_cli", "agent", "gateway", "tui_gateway", "cron", "plugins", "tools", "acp_adapter", "pm",
+    "reign_cli", "agent", "gateway", "tui_gateway", "cron", "plugins", "tools", "browser", "speech", "approval", "bots", "terminal_backends", "acp_adapter", "pm",
     "cli.py", "utils", "reign_constants.py", "reign_logging.py", "reign_time.py", "run_agent.py",
     "model_tools.py", "batch_runner.py")
 # The backend module itself, and the on-disk primitives it wraps.

@@ -15,7 +15,7 @@ async def probe():
     from reign_cli import web_server
     from reign_cli.dashboard_auth.ws_tickets import mint_ticket
     from tests.gateway.fixtures.local_recovery_probe import rpc
-    from tools.process_registry import process_registry
+    from terminal_backends.process_registry import process_registry
     from websockets.asyncio.client import connect
 
     home = Path(os.environ['REIGN_HOME'])

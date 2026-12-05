@@ -31,7 +31,7 @@ _MAIN_LOGGER_NAMES = frozenset({
     "reign_state_lockowners",
     "reign_state_reconcile",
     "reign_state_registry",
-    "tools.async_delegation",
+    "agent.subagents.background",
 })
 
 

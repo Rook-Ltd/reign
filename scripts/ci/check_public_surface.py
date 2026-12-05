@@ -36,7 +36,7 @@ sys.path.append(str(Path(__file__).resolve().parents[2]))
 from reign_agent.compat.paths import original_path
 from scripts.code_health import gitio
 
-SRC_DIRS = ("agent", "gateway", "reign_cli", "tools", "tui_gateway", "cron", "acp_adapter", "plugins", "reign_agent")
+SRC_DIRS = ("agent", "gateway", "reign_cli", "tools", "browser", "speech", "approval", "bots", "tui_gateway", "cron", "acp_adapter", "plugins", "reign_agent")
 _TEST_DEF_RE = re.compile(r"^\s*(?:async\s+)?def test_", re.MULTILINE)
 
 
