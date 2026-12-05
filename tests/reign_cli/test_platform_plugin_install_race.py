@@ -250,9 +250,9 @@ def test_catalog_platform_credentials_install_a_default_entry_and_point_to_any_o
 
 
 def test_a_catalog_platform_whose_credentials_another_platform_serves_is_not_reported(tmp_path, monkeypatch):
-    """The real catalog's community ``reign-tag`` requires ``FEISHU_APP_ID``/``FEISHU_APP_SECRET``, which the
+    """The real catalog's community ``hermes-tag`` requires ``FEISHU_APP_ID``/``FEISHU_APP_SECRET``, which the
     Feishu platform plugin this home has also requires: those credentials are served, so a working Feishu
-    user is not told on every start that 'reign-tag' is missing. A platform nothing serves still is."""
+    user is not told on every start that 'hermes-tag' is missing. A platform nothing serves still is."""
     import reign_cli.plugin_catalog as catalog
     from reign_cli import catalog_platforms
 
@@ -264,11 +264,11 @@ def test_a_catalog_platform_whose_credentials_another_platform_serves_is_not_rep
     monkeypatch.setenv("REIGN_HOME", str(home))
     monkeypatch.setattr(catalog, "fetch_live_catalog", lambda **kwargs: None)
     names = {entry.name for entry in catalog.load_catalog()}
-    assert {"reign-tag", "fluxer-platform"} <= names  # the real in-tree catalog file
+    assert {"hermes-tag", "fluxer-platform"} <= names  # the real in-tree catalog file
 
     pending = {entry.name for entry in catalog_platforms.pending_entries(home)}
 
-    assert "reign-tag" not in pending
+    assert "hermes-tag" not in pending
     assert "fluxer-platform" in pending
 
 

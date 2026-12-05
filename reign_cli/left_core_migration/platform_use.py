@@ -267,10 +267,10 @@ def _feishu_notice(home: Path, *, process_env: bool = False) -> str:
 
 
 def _feishu_override_notice(home: Path, *, process_env: bool = False) -> str:
-    """The community ``reign-tag`` plugin overrides Feishu by importing core's bundled adapter, gone here."""
-    if not plugin_present("reign-tag", home):
+    """The community ``hermes-tag`` plugin overrides Feishu by importing core's bundled adapter, gone here."""
+    if not plugin_present("hermes-tag", home):
         return ""
-    return ("The community 'reign-tag' plugin in this profile extends the Feishu adapter Reign core no longer "
+    return ("The community 'hermes-tag' plugin in this profile extends the Feishu adapter Reign core no longer "
             "ships, so its Feishu override cannot load. The replacement is the official 'feishu' plugin, which uses the "
-            "same FEISHU_* settings. Update reign-tag once it supports the feishu plugin, or remove it "
-            "(`reign plugins remove reign-tag`).")
+            "same FEISHU_* settings. Update hermes-tag once it supports the feishu plugin, or remove it "
+            "(`reign plugins remove hermes-tag`).")

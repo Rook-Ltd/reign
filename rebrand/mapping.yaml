@@ -262,6 +262,19 @@ post_replace:
         with: 'requires_reign:'
       - regex: '(?s)\A(\s*\{.*?)"requires_hermes"(?=\s*:)'
         with: '\1"requires_reign"'
+  - files:                # the external community plugin keeps its upstream name (catalog entry and install dir)
+      - "reign_cli/left_core_migration/platform_use.py"
+      - "reign_cli/catalog_platforms.py"
+      - "tests/reign_cli/test_left_core_feishu.py"
+      - "tests/reign_cli/test_platform_plugin_install_race.py"
+    replace:
+      - plain: "reign-tag"
+        with: "hermes-tag"
+  - files:                # sorted() order changes once hermes-security becomes reign-security
+      - "tests/reign_cli/test_default_plugins_ensure.py"
+    replace:
+      - plain: 'assert sorted(name for _, name in calls) == ["reign-security", "langfuse"]'
+        with: 'assert sorted(name for _, name in calls) == ["langfuse", "reign-security"]'
   - files:                # Reign ships Rook icons (rebrand/place_images.py); upstream's generator renders the Nous art
       - ".github/workflows/repo-guards.yml"
     replace:

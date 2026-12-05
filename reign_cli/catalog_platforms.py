@@ -78,7 +78,7 @@ def pending_entries(home: Path, *, _catalog: list | None = None) -> list:
     """Platform entries *home* has the credentials for and has never had installed. Read-only.
 
     An entry whose required env a platform plugin *home* already has also requires is not pending: those
-    credentials are served (``reign-tag`` overrides Feishu with the same ``FEISHU_*``), so naming it would
+    credentials are served (``hermes-tag`` overrides Feishu with the same ``FEISHU_*``), so naming it would
     tell a working Feishu user on every start that a plugin they do not need is missing. A platform that
     left core claims its credentials too, while its plugin is not there yet or *home* disables it
     (:func:`_left_core_env`)."""

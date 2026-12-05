@@ -221,26 +221,26 @@ def test_the_default_installer_skips_feishu_the_left_core_migration_placed(tmp_p
                                         for name in ("feishu", "platforms/feishu", "feishu-platform"))],
                          ids=["feishu-pending", "disabled-feishu", "disabled-platforms/feishu", "disabled-feishu-platform"])
 def test_feishu_credentials_never_name_the_reign_tag_override(tmp_path, monkeypatch, config):
-    """The real catalog's ``reign-tag`` requires ``FEISHU_APP_ID``/``FEISHU_APP_SECRET``. Those credentials are
-    Feishu's: a home whose feishu plugin is not there yet is not told 'reign-tag' is missing (the left-core
+    """The real catalog's ``hermes-tag`` requires ``FEISHU_APP_ID``/``FEISHU_APP_SECRET``. Those credentials are
+    Feishu's: a home whose feishu plugin is not there yet is not told 'hermes-tag' is missing (the left-core
     install serves them and reports its own outcome, as core's bundled Feishu served them), and neither is one
-    that turned Feishu off under any of its names (reign-tag extends the Feishu adapter, so it is no substitute)."""
+    that turned Feishu off under any of its names (hermes-tag extends the Feishu adapter, so it is no substitute)."""
     import reign_cli.plugin_catalog as catalog
     from reign_cli import catalog_platforms
     home = _home(tmp_path, env=_CREDS, config=config)
     monkeypatch.setenv("REIGN_HOME", str(home))
     monkeypatch.setattr(catalog, "fetch_live_catalog", lambda **kwargs: None)
-    assert "reign-tag" in {entry.name for entry in catalog.load_catalog()}
-    assert "reign-tag" not in {entry.name for entry in catalog_platforms.pending_entries(home)}
+    assert "hermes-tag" in {entry.name for entry in catalog.load_catalog()}
+    assert "hermes-tag" not in {entry.name for entry in catalog_platforms.pending_entries(home)}
 
 
 @pytest.mark.parametrize("placed", ["left-core", "default"])
 def test_a_reign_tag_home_is_told_once_the_official_feishu_plugin_replaces_its_override(tmp_path, placed):
-    """``reign-tag`` overrides Feishu by importing core's bundled adapter. Its home hears where Feishu went
+    """``hermes-tag`` overrides Feishu by importing core's bundled adapter. Its home hears where Feishu went
     exactly once, also when the default installer placed the feishu plugin first (no install outcome line)."""
     config = "_default_plugins_installed: [feishu]\n" if placed == "default" else ""
     home = _home(tmp_path, env=_CREDS, config=config)
-    (home / "plugins" / "reign-tag").mkdir(parents=True)
+    (home / "plugins" / "hermes-tag").mkdir(parents=True)
     if placed == "default":
         (home / "plugins" / "feishu").mkdir()
     said = []
@@ -251,7 +251,7 @@ def test_a_reign_tag_home_is_told_once_the_official_feishu_plugin_replaces_its_o
 
     lcm.migrate_home(home, install=install, say=said.append)
     lcm.migrate_home(home, install=install, say=said.append)
-    told = [line for line in said if "'reign-tag'" in line]
+    told = [line for line in said if "'hermes-tag'" in line]
     assert len(told) == 1 and "The replacement is the official 'feishu' plugin" in told[0]
     assert "runs on" not in told[0]  # said before the install's outcome is known: no claim that Feishu runs
 
@@ -261,7 +261,7 @@ def test_a_feishu_home_without_reign_tag_hears_nothing_about_it(tmp_path):
     said = []
     lcm.migrate_home(home, install=lambda name: (home / "plugins" / name).mkdir(parents=True) or {"ok": True},
                      say=said.append)
-    assert not [line for line in said if "reign-tag" in line]
+    assert not [line for line in said if "hermes-tag" in line]
 
 
 @pytest.mark.parametrize("recorded", ["_default_plugins_installed: [feishu]\n", ""], ids=["default-placed", "user-placed"])
