@@ -408,7 +408,7 @@ def gated(monkeypatch):
     """The old dashboard on a public bind behind the sign-in gate (stub provider), signed in."""
     from reign_cli.dashboard_auth import clear_providers, register_provider
     from tests.reign_cli.conftest_dashboard_auth import StubAuthProvider
-    for key, value in (("bound_host", "reign.example"), ("bound_port", 443), ("auth_required", True)):
+    for key, value in (("bound_host", "hermes.example"), ("bound_port", 443), ("auth_required", True)):
         monkeypatch.setattr(web_server.app.state, key, value, raising=False)
     clear_providers()
     register_provider(StubAuthProvider())

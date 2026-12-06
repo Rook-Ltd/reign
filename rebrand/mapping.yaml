@@ -286,6 +286,11 @@ post_replace:
     replace:
       - plain: 'out / "reign-agent"'
         with: 'out / "reign"'
+  - files:                # URLs are not renamed (client base_url stays hermes.example), so the gate's bound host must match it
+      - "tests/reign_cli/test_web_backend_migration_routes.py"
+    replace:
+      - plain: 'for key, value in (("bound_host", "reign.example"),'
+        with: 'for key, value in (("bound_host", "hermes.example"),'
   - files:                # the apt pool directory is the package's first letter: reign -> r/
       - "tests/scripts/test_canary_apt_retention.py"
     replace:
