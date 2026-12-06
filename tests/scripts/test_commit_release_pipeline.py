@@ -251,7 +251,7 @@ def test_commit_claim_page_lists_all_downloadable_assets_commit_link_and_bundle_
     ]
     bundle_env = {"REIGN_PREVIEW_FULL_CONNECTORS": "1", "REIGN_HOME": None}
     page = render.render_page(
-        COMMIT_TAG, {}, PUBLIC_BASE, repo="NousResearch/hermes-agent",
+        COMMIT_TAG, {}, PUBLIC_BASE, repo="rook-ltd/reign",
         commit=COMMIT, bundle_env=bundle_env, commit_files=files,
     )
     assert f'href="https://github.com/rook-ltd/reign/commit/{COMMIT}"' in page

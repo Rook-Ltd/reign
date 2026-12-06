@@ -262,6 +262,21 @@ post_replace:
         with: 'requires_reign:'
       - regex: '(?s)\A(\s*\{.*?)"requires_hermes"(?=\s*:)'
         with: '\1"requires_reign"'
+  - files:                # scripts/bundles names the payload dir reign/ (hermes-agent collapses); the test's paths follow
+      - "tests/scripts/test_bundle_native.py"
+    replace:
+      - plain: 'out / "reign-agent"'
+        with: 'out / "reign"'
+  - files:                # the apt pool directory is the package's first letter: reign -> r/
+      - "tests/scripts/test_canary_apt_retention.py"
+    replace:
+      - plain: 'assert live_pool == {f"{ROOT}pool/{OLD}/h/{filename}"}'
+        with: 'assert live_pool == {f"{ROOT}pool/{OLD}/r/{filename}"}'
+  - files:                # the repo slug stays NousResearch (OFFICIAL_REPOSITORY), the asserted link is renamed
+      - "tests/scripts/test_commit_release_pipeline.py"
+    replace:
+      - plain: 'COMMIT_TAG, {}, PUBLIC_BASE, repo="NousResearch/hermes-agent",\n        commit=COMMIT, bundle_env=bundle_env'
+        with: 'COMMIT_TAG, {}, PUBLIC_BASE, repo="rook-ltd/reign",\n        commit=COMMIT, bundle_env=bundle_env'
   - files:                # URLs are not renamed, but this one names the Reign-built AppImage
       - "apps/desktop/electron/updater/appimage.test.ts"
     replace:

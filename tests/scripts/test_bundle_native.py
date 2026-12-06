@@ -871,14 +871,14 @@ def test_native_prepared_validates_windows_archive(tmp_path, monkeypatch):
         encoding="utf-8",
     )
     for name in RESOURCE_ENV:
-        d = out / "reign-agent" / name
+        d = out / "reign" / name
         d.mkdir(parents=True, exist_ok=True)
         (d / "keep").write_text("ok\n", encoding="utf-8")
     native.pack_uv_cache_archive(source, out / "uv-cache.hpkg")
 
     inputs = AgentInputs(
-        project=out / "reign-agent" / "pyproject.toml",
-        code=out / "reign-agent",
+        project=out / "reign" / "pyproject.toml",
+        code=out / "reign",
         repo="reign",
         placement="contained",
         target="win32-x64",
@@ -888,7 +888,7 @@ def test_native_prepared_validates_windows_archive(tmp_path, monkeypatch):
         tools=out / "tools",
         pm_runtime=out / "pm-runtime",
         ref="HEAD",
-        resources={name: out / "reign-agent" / name for name in RESOURCE_ENV},
+        resources={name: out / "reign" / name for name in RESOURCE_ENV},
         features=out / "enabled-features.json",
     )
     monkeypatch.setattr(native_prepared, "current_target", lambda: "win32-x64")
