@@ -262,6 +262,25 @@ post_replace:
         with: 'requires_reign:'
       - regex: '(?s)\A(\s*\{.*?)"requires_hermes"(?=\s*:)'
         with: '\1"requires_reign"'
+  - files:                # "Hermes Agent.exe" renames to Reign.exe but its percent-encoded part to Reign%20Agent.exe
+      - "tests/scripts/test_release_artifacts.py"
+    replace:
+      - plain: 'Reign.exe"/></Applications></Package>'
+        with: 'Reign Agent.exe"/></Applications></Package>'
+      - plain: 'Reign.exe" and holds it as app/Reign%20Agent.exe.'
+        with: 'Reign Agent.exe" and holds it as app/Reign%20Agent.exe.'
+  - files:                # the builder script's image is renamed; the asserted image name is not
+      - "tests/scripts/test_termux_build_driver.py"
+    replace:
+      - plain: 'calls[0].startswith("manifest inspect ghcr.io/nousresearch/hermes-termux-builder:")'
+        with: 'calls[0].startswith("manifest inspect ghcr.io/nousresearch/reign-termux-builder:")'
+  - files:                # Blacksmith runners map to GitHub-hosted ones (see the runner rules above)
+      - "tests/ci/test_linux_desktop_builds.py"
+    replace:
+      - plain: 'assert "blacksmith-4vcpu-ubuntu-2404-arm" in linux_job["runs-on"]'
+        with: 'assert "ubuntu-24.04-arm" in linux_job["runs-on"]'
+      - plain: 'assert "blacksmith-4vcpu-ubuntu-2404" in linux_job["runs-on"]'
+        with: 'assert "ubuntu-latest" in linux_job["runs-on"]'
   - files:                # scripts/bundles names the payload dir reign/ (hermes-agent collapses); the test's paths follow
       - "tests/scripts/test_bundle_native.py"
     replace:

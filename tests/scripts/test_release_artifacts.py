@@ -124,7 +124,7 @@ def test_windows_executable_version_is_read_from_msix_not_clobbered_unpacked_dir
 
 def test_windows_executable_is_found_under_its_percent_encoded_msix_part_name(tmp_path):
     """MakeAppx stores part names percent-encoded: the published rc.3-v0.22.0 x64 MSIX
-    declares Executable="app\\Reign.exe" and holds it as app/Reign%20Agent.exe."""
+    declares Executable="app\\Reign Agent.exe" and holds it as app/Reign%20Agent.exe."""
     tag, commit = 'v0.23.3', 'a' * 40
     root = tmp_path / 'release'
     root.mkdir()
@@ -134,7 +134,7 @@ def test_windows_executable_is_found_under_its_percent_encoded_msix_part_name(tm
         '<Identity Name="NousResearch.ReignBundled" Publisher="CN=Test" '
         'Version="2026.7769.1898.0" ProcessorArchitecture="x64"/>'
         '<Applications><Application Id="ReignBundled" '
-        'Executable="app\\Reign.exe"/></Applications></Package>'
+        'Executable="app\\Reign Agent.exe"/></Applications></Package>'
     )
     with zipfile.ZipFile(package, 'w') as archive:
         archive.writestr('AppxManifest.xml', manifest)
