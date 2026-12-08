@@ -183,6 +183,13 @@ jobs:
           HEAD_REF: ${{ github.head_ref || github.ref_name }}
         run: |
           R="$RUNNER_TEMP/lint-reports"
+          # Reign: an upstream sync PR (rebrand/UPSTREAM.md moves) brings upstream's own type
+          # findings, which upstream gates itself; report them without blocking.
+          TY_GATE=--ty-gate
+          if ! git diff --quiet "${{ steps.base.outputs.sha }}" HEAD -- rebrand/UPSTREAM.md; then
+            echo "::notice::Upstream sync PR: ty findings are reported, not blocking"
+            TY_GATE=
+          fi
           set +e
           python scripts/ci/lint_baseline.py diff \
             --base-sha "${{ steps.base.outputs.sha }}" \
@@ -190,7 +197,7 @@ jobs:
             --head-ref "$HEAD_REF" \
             --baseline-dir "$RUNNER_TEMP/lint-baseline" \
             --out-dir "$R" \
-            --ty-gate
+            $TY_GATE
           rc=$?
           set -e
           if [ -f "$R/summary.md" ]; then

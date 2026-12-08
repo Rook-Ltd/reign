@@ -1320,6 +1320,23 @@ post_replace:
     replace:
       - plain: "        run: just check --only health --base HEAD^1\n"
         with:  "        run: |\n          if ! git diff --quiet HEAD^1 HEAD -- rebrand/UPSTREAM.md; then\n            echo \"::notice::Upstream sync PR: upstream ratchets its own code, so Reign skips it here\"\n            exit 0\n          fi\n          just check --only health --base HEAD^1\n"
+  # Upstream v1.0.0 added two more ratchets against HEAD^1 (Joel OK'd skipping both on sync
+  # commits, 2026-12-08): oxlint's new-warning check (errors still fail: base=HEAD leaves no
+  # diff to call new) and the blocking ty gate (still runs and reports, just doesn't block).
+  - files:
+      - ".github/workflows/js-tests.yml"
+    replace:
+      - plain: "          else\n            echo \"base=\" >> \"$GITHUB_OUTPUT\"\n          fi\n"
+        with:  "          else\n            echo \"base=\" >> \"$GITHUB_OUTPUT\"\n          fi\n          # Reign: an upstream sync (rebrand/UPSTREAM.md moves) brings upstream's own new warnings.\n          sync_base=\"${BASE_SHA:-HEAD^1}\"\n          if [[ \"$sync_base\" =~ ^0+$ ]]; then sync_base=HEAD^1; fi\n          if git rev-parse -q --verify \"${sync_base}^{commit}\" >/dev/null && ! git diff --quiet \"$sync_base\" HEAD -- rebrand/UPSTREAM.md; then\n            echo \"::notice::Upstream sync: skipping the oxlint new-warning ratchet (errors still fail)\"\n            echo \"sync=1\" >> \"$GITHUB_OUTPUT\"\n          fi\n"
+      - plain: "          OXLINT_WARN_BASE: ${{ steps.lint-base.outputs.base }}\n"
+        with:  "          OXLINT_WARN_BASE: ${{ steps.lint-base.outputs.sync == '1' && 'HEAD' || steps.lint-base.outputs.base }}\n"
+  - files:
+      - ".github/workflows/lint.yml"
+    replace:
+      - plain: "          R=\"$RUNNER_TEMP/lint-reports\"\n          set +e\n"
+        with:  "          R=\"$RUNNER_TEMP/lint-reports\"\n          # Reign: an upstream sync PR (rebrand/UPSTREAM.md moves) brings upstream's own type\n          # findings, which upstream gates itself; report them without blocking.\n          TY_GATE=--ty-gate\n          if ! git diff --quiet \"${{ steps.base.outputs.sha }}\" HEAD -- rebrand/UPSTREAM.md; then\n            echo \"::notice::Upstream sync PR: ty findings are reported, not blocking\"\n            TY_GATE=\n          fi\n          set +e\n"
+      - plain: "            --ty-gate\n          rc=$?\n"
+        with:  "            $TY_GATE\n          rc=$?\n"
 
   # reign1's CPU is x86-64-v2 (no AVX2), and setup-python's Ubuntu 26.04 builds need
   # x86-64-v3 ("CPU ISA level is lower than required"). uv's Python builds run on v2, so

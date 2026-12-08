@@ -152,6 +152,13 @@ jobs:
           else
             echo "base=" >> "$GITHUB_OUTPUT"
           fi
+          # Reign: an upstream sync (rebrand/UPSTREAM.md moves) brings upstream's own new warnings.
+          sync_base="${BASE_SHA:-HEAD^1}"
+          if [[ "$sync_base" =~ ^0+$ ]]; then sync_base=HEAD^1; fi
+          if git rev-parse -q --verify "${sync_base}^{commit}" >/dev/null && ! git diff --quiet "$sync_base" HEAD -- rebrand/UPSTREAM.md; then
+            echo "::notice::Upstream sync: skipping the oxlint new-warning ratchet (errors still fail)"
+            echo "sync=1" >> "$GITHUB_OUTPUT"
+          fi
 
       # Every check runs at the same time. The step fails only after all of
       # them finish. There are two reasons this is not ``pnpm -r run check``.
@@ -172,7 +179,7 @@ jobs:
       # run, because an empty run reports green after it checks nothing.
       - name: Run all workspace checks
         env:
-          OXLINT_WARN_BASE: ${{ steps.lint-base.outputs.base }}
+          OXLINT_WARN_BASE: ${{ steps.lint-base.outputs.sync == '1' && 'HEAD' || steps.lint-base.outputs.base }}
         run: just check-js-ci --shard "${{ matrix.shard }}/${{ strategy.job-total }}"
       - name: Check the checkout is clean
         # Last step of every job (tests/ci/test_clean_worktree_check.py): a test or CI step that
