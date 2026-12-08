@@ -124,7 +124,7 @@ describe('WebAccessSettings', () => {
 
     expect(await screen.findByText(/Sign-in through self-hosted can let in more than one account/)).toBeTruthy()
     const link = screen.getByRole('link', { name: /One owner per Reign/ })
-    expect(link.getAttribute('href')).toContain('#one-owner-per-reign')
+    expect(link.getAttribute('href')).toContain('#one-owner-per-hermes')
   })
 
   it('keeps the multi-account warning while a refused Stop leaves the gateway serving', async () => {

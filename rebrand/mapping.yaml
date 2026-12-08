@@ -260,6 +260,11 @@ post_replace:
         with: "{ identifier: 'hadesk-455', workspace: 'Hermes' }"
       - plain: "&workspace=reign'"
         with: "&workspace=hermes'"
+  - files:                # the component links upstream's docs, whose anchor keeps the upstream name
+      - "apps/desktop/src/app/settings/web-access-settings.test.tsx"
+    replace:
+      - plain: "toContain('#one-owner-per-reign')"
+        with: "toContain('#one-owner-per-hermes')"
   - files:                # the code's param is renamed (reign_sign_in); the test's example URLs are not
       - "apps/desktop/src/lib/visitor-access.test.ts"
     replace:
