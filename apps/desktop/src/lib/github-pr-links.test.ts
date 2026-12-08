@@ -27,7 +27,7 @@ const PREVIEW = {
   merged: true,
   number: 164443,
   owner: 'NousResearch',
-  repo: 'reign',
+  repo: 'hermes-agent',
   state: 'merged',
   title: 'fix(serve): ensure profile gateway on relayed cron Run now',
   updatedAt: '2026-12-05T08:00:44Z',
@@ -50,7 +50,7 @@ describe('parseGithubPrUrl', () => {
       fragment,
       number: 164443,
       owner: 'NousResearch',
-      repo: 'reign',
+      repo: 'hermes-agent',
       subpath
     })
   })

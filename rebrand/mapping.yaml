@@ -243,6 +243,28 @@ check_allow:
 # fallback, official-repo detection, release links, user agents) at the Rook
 # distribution repo. Documentation links stay on upstream (decision 8).
 post_replace:
+  - files:                # the parsed URLs keep upstream's repo/workspace (URLs are not renamed); so must the expectations
+      - "apps/desktop/src/lib/github-pr-links.test.ts"
+      - "apps/desktop/src/components/assistant-ui/github-pr-link.test.tsx"
+    replace:
+      - regex: "(?m)^(\\s+)repo: 'reign',$"
+        with: "\\1repo: 'hermes-agent',"
+  - files:
+      - "apps/desktop/src/lib/linear-issue-links.test.ts"
+    replace:
+      - plain: "workspace: 'reign'"
+        with: "workspace: 'hermes'"
+      - plain: "linear.app/Reign/issue/hadesk-455"
+        with: "linear.app/Hermes/issue/hadesk-455"
+      - plain: "{ identifier: 'hadesk-455', workspace: 'Reign' }"
+        with: "{ identifier: 'hadesk-455', workspace: 'Hermes' }"
+      - plain: "&workspace=reign'"
+        with: "&workspace=hermes'"
+  - files:                # the code's param is renamed (reign_sign_in); the test's example URLs are not
+      - "apps/desktop/src/lib/visitor-access.test.ts"
+    replace:
+      - plain: "hermes_sign_in="
+        with: "reign_sign_in="
   - files:
       - ".github/workflows/js-autofix.yml"
     replace:

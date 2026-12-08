@@ -27,7 +27,7 @@ function preview(number: number, state: string, extra: Record<string, unknown> =
     merged: state === 'merged',
     number,
     owner: 'NousResearch',
-    repo: 'reign',
+    repo: 'hermes-agent',
     state,
     title: `PR ${number} title`,
     updatedAt: '2026-12-05T08:00:44Z',
