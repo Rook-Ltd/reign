@@ -1084,6 +1084,7 @@ post_replace:
         with:  '.insteadOf", "https://github.com/NousResearch/hermes-agent.git")'
   - files:                # official-origin fixture: must match OFFICIAL_REPOSITORY (NousResearch) to be "official"
       - "tests/reign_cli/test_update_channel_root_scope.py"
+      - "tests/reign_cli/test_update_check_track_metadata.py"
     replace:
       - plain: '_OFFICIAL_URL = "https://github.com/rook-ltd/reign.git"'
         with:  '_OFFICIAL_URL = "https://github.com/NousResearch/hermes-agent.git"'
@@ -1092,6 +1093,15 @@ post_replace:
     replace:
       - plain: 'workspace.iterdir()) == ["reign_bootstrap.py", "inspect.py"]'
         with:  'workspace.iterdir()) == ["inspect.py", "reign_bootstrap.py"]'
+  - files:                # split literals dodge the codemod; the detector looks for the reign CLI
+      - "tests/reign_cli/test_approvals_suggest.py"
+    replace:
+      - plain: '"her" + "mes config set approvals.mode off",'
+        with:  '"rei" + "gn config set approvals.mode off",'
+      - plain: '"her" + "mes gateway re" + "start",'
+        with:  '"rei" + "gn gateway re" + "start",'
+      - plain: '"her" + "mes up" + "date --yes",'
+        with:  '"rei" + "gn up" + "date --yes",'
   - files:                # release fixtures: URL spans are shielded, so their bundle names lag the
       - "tests/scripts/test_release_r2.py"   # renamed expectations; SigV4 vectors sign the upstream paths
     replace:
