@@ -54,7 +54,7 @@ function preview(identifier: string, extra: Partial<LinearIssuePreview> = {}): L
     title: `${identifier} title`,
     updatedAt: '2026-12-05T08:00:44Z',
     url: `https://linear.app/hermes/issue/${identifier}`,
-    workspace: 'reign',
+    workspace: 'hermes',
     ...extra
   }
 }
@@ -78,7 +78,7 @@ function defaultAnswer(path: string): unknown {
       merged: true,
       number: Number(params.get('number')),
       owner: 'NousResearch',
-      repo: 'reign',
+      repo: 'hermes-agent',
       state: 'merged',
       title: 'PR title',
       updatedAt: '2026-12-05T08:00:44Z',
@@ -176,7 +176,7 @@ describe('Linear issue inline links', () => {
     expect(link.getAttribute('data-linear-state')).toBe('started')
     expect(link.getAttribute('data-shortened')).toBe('true')
     expect(api).toHaveBeenCalledTimes(1)
-    expect(api.mock.calls[0][0].path).toBe('/api/linear/issue?identifier=HADESK-455&workspace=reign')
+    expect(api.mock.calls[0][0].path).toBe('/api/linear/issue?identifier=HADESK-455&workspace=hermes')
   })
 
   it.each([
@@ -519,7 +519,7 @@ describe('LinearIssueCardBody', () => {
     expect(screen.queryByRole('img', { name: 'Priority' })).toBeNull()
     expect(screen.queryByRole('group', { name: 'Labels' })).toBeNull()
     expect(screen.queryByRole('img', { name: 'Assignee' })).toBeNull()
-    expect(container.querySelector('.linear-issue-card-context')?.textContent).toBe('reign')
+    expect(container.querySelector('.linear-issue-card-context')?.textContent).toBe('hermes')
     expect(container.querySelector('.linear-issue-card-workspace')).toBeNull()
     expect(container.querySelectorAll('.linear-issue-card-row')).toHaveLength(1)
   })

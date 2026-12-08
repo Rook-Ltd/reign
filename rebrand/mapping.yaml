@@ -246,6 +246,7 @@ post_replace:
   - files:                # the parsed URLs keep upstream's repo/workspace (URLs are not renamed); so must the expectations
       - "apps/desktop/src/lib/github-pr-links.test.ts"
       - "apps/desktop/src/components/assistant-ui/github-pr-link.test.tsx"
+      - "apps/desktop/src/components/assistant-ui/linear-issue-link.test.tsx"
     replace:
       - regex: "(?m)^(\\s+)repo: 'reign',$"
         with: "\\1repo: 'hermes-agent',"
@@ -265,6 +266,25 @@ post_replace:
     replace:
       - plain: "toContain('#one-owner-per-reign')"
         with: "toContain('#one-owner-per-hermes')"
+  - files:
+      - "apps/desktop/src/components/assistant-ui/linear-issue-link.test.tsx"
+    replace:
+      - plain: "    workspace: 'reign',"
+        with: "    workspace: 'hermes',"
+      - plain: "&workspace=reign'"
+        with: "&workspace=hermes'"
+      - plain: ".linear-issue-card-context')?.textContent).toBe('reign')"
+        with: ".linear-issue-card-context')?.textContent).toBe('hermes')"
+  - files:                # the input URL keeps /hermes/api/...; so does the redacted output
+      - "apps/desktop/src/lib/browser-client-logs.test.ts"
+    replace:
+      - plain: "toContain('/reign/api/files/stream?[REDACTED]')"
+        with: "toContain('/hermes/api/files/stream?[REDACTED]')"
+  - files:                # the connection URL stays https://hermes.local
+      - "apps/desktop/src/app/chat/sidebar/simplified-gateway-header.test.tsx"
+    replace:
+      - plain: "Text('reign.local')"
+        with: "Text('hermes.local')"
   - files:                # the code's param is renamed (reign_sign_in); the test's example URLs are not
       - "apps/desktop/src/lib/visitor-access.test.ts"
     replace:

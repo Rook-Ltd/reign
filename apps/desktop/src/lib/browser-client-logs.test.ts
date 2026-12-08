@@ -87,7 +87,7 @@ describe('redactBrowserLogText', () => {
     }
 
     // Preserves route names, benign query params outside /api/, and systemd units.
-    expect(redacted).toContain('/reign/api/files/stream?[REDACTED]')
+    expect(redacted).toContain('/hermes/api/files/stream?[REDACTED]')
     expect(redacted).toContain('&ok=1')
     expect(redacted).toContain('user@1000.service')
     // Redaction must be idempotent.

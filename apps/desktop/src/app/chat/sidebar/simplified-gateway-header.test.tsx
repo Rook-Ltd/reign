@@ -377,7 +377,7 @@ describe('the dropdown’s mode-appropriate contents', () => {
     mount()
     fireEvent.click(statusButton())
 
-    expect(screen.queryByText('reign.local')).toBeNull()
+    expect(screen.queryByText('hermes.local')).toBeNull()
     expect(screen.getByRole('button', { name: copy.viewActivity })).toBeTruthy()
     expect(screen.getByRole('button', { name: copy.reconnectDevice })).toBeTruthy()
     expect(screen.queryByRole('button', { name: copy.openSystem })).toBeNull()
@@ -389,7 +389,7 @@ describe('the dropdown’s mode-appropriate contents', () => {
     mount()
     fireEvent.click(statusButton())
 
-    expect(screen.getByText('reign.local')).toBeTruthy()
+    expect(screen.getByText('hermes.local')).toBeTruthy()
     expect(screen.getByRole('button', { name: copy.openSystem })).toBeTruthy()
     expect(screen.getByRole('button', { name: en.commandCenter.restartGateway })).toBeTruthy()
     expect(screen.getByRole('button', { name: copy.viewActivity })).toBeTruthy()
