@@ -159,6 +159,11 @@ def replay(ref: str, wt: Path, args: argparse.Namespace) -> tuple[str, dict[str,
     # Renamed skills sort differently, and rebranding tool descriptions changes their hashes.
     # Render both merge inputs so generated fixtures cannot masquerade as Reign hand edits.
     subprocess.run([sys.executable, "scripts/ci/prompt_surface.py", "render"], cwd=wt, env=ENV, check=True, timeout=660)
+    # Upstream pins the code of functions its CodeQL queries trust; the rename changes that code
+    # (hermes -> reign), so re-pin the replay. A Reign hand edit to one still fails the check.
+    if (wt / "scripts/ci/check_codeql_trusted_functions.py").is_file():
+        subprocess.run([sys.executable, "scripts/ci/check_codeql_trusted_functions.py", "--update"], cwd=wt, env=ENV, check=True,
+                       stdout=subprocess.DEVNULL)
     sh("git", "add", "-A", cwd=wt, quiet=True)
     return sh("git", "write-tree", cwd=wt, quiet=True).strip(), hits
 

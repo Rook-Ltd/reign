@@ -5,7 +5,7 @@
       "file": "reign_cli/profiles.py",
       "name": "get_profile_dir",
       "trusted_for": "Returns a path only for `default` or a name matching PROFILE_ID_RE; raises otherwise. reign/py/path-injection and the model pack treat its result as a safe path.",
-      "sha256": "41ffb4f1a899400cbf9fa00373742ef5ea8784298a329e5576d4843e3cdf7c4a"
+      "sha256": "a475778a195d19483e46027993b48b90f6b559bc1cf0b09719cff4a9f728390b"
     },
     {
       "file": "reign_cli/profiles.py",
@@ -29,13 +29,13 @@
       "file": "reign_cli/profiles.py",
       "name": "_get_profiles_root",
       "trusted_for": "The fixed root get_profile_dir joins a validated name onto; must not derive from caller input.",
-      "sha256": "ccf3124fdd40a178446ac200c1116fe41287b6e6465abf0a95ba5a9452942756"
+      "sha256": "f9206775b7b8ec1ae80f601f87da2d4bfe7352812e583f3952af26e8fc0ca6e6"
     },
     {
       "file": "reign_cli/profiles.py",
       "name": "_get_default_reign_home",
       "trusted_for": "Where _get_profiles_root anchors: the reign root from the process environment, never from a profile name.",
-      "sha256": "01f89292bf5da4a6e43ed10608b90d88f41d2f93ac2cbba78d575c933942e408"
+      "sha256": "c9a4b94f34ccc23bf0bb60a7cbd99f42defc1078a2bdeb6ae8bbbca5157a2f8e"
     },
     {
       "file": "reign_cli/kanban_db.py",
@@ -53,7 +53,7 @@
       "file": "reign_cli/web_routers/files.py",
       "name": "fs_write_text",
       "trusted_for": "The spot-editor save route. reign/py/path-injection does not report it, because writing a caller-chosen path is its purpose; its own authentication and write denylist are the control.",
-      "sha256": "54ce755acd4bf14dfec44ffbfdd1ab352ef0cadedc5a8039d38d74d7760643ea"
+      "sha256": "7dd0537416720ef22b053e35b79edafc8586aa2d8122b630147314c7dd554a01"
     },
     {
       "file": "agent/redact.py",
