@@ -16,7 +16,7 @@ import pytest
 
 pytestmark = pytest.mark.real_release_channels
 
-_OFFICIAL_URL = "https://github.com/rook-ltd/reign.git"
+_OFFICIAL_URL = "https://github.com/NousResearch/hermes-agent.git"
 _STABLE_CHANNEL = "/releases/channels/stable.json"
 _MAIN_CHANNEL = "/releases/channels/main.json"
 

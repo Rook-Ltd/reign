@@ -1082,6 +1082,11 @@ post_replace:
         with:  '"https://github.com/NousResearch/hermes-agent.git" in probes'
       - plain: '.insteadOf", "https://github.com/rook-ltd/reign.git")'
         with:  '.insteadOf", "https://github.com/NousResearch/hermes-agent.git")'
+  - files:                # official-origin fixture: must match OFFICIAL_REPOSITORY (NousResearch) to be "official"
+      - "tests/reign_cli/test_update_channel_root_scope.py"
+    replace:
+      - plain: '_OFFICIAL_URL = "https://github.com/rook-ltd/reign.git"'
+        with:  '_OFFICIAL_URL = "https://github.com/NousResearch/hermes-agent.git"'
   - files:                # release fixtures: URL spans are shielded, so their bundle names lag the
       - "tests/scripts/test_release_r2.py"   # renamed expectations; SigV4 vectors sign the upstream paths
     replace:
