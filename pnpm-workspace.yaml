@@ -41,6 +41,10 @@ minimumReleaseAgeExclude:
 
 overrides:
   '@electron/osx-sign>isbinaryfile': 5.0.7
+  # Reign: makensis.cmd rejects cross-spawn 7.1's batch-file quoting ("" inside a quoted -X
+  # arg -> 'unterminated string'), breaking the NSIS installer. builder-util only passes our
+  # own build config to it. Drop once electron-builder spawns makensis.exe or quotes for it.
+  'builder-util>cross-spawn': 7.0.6
   lodash: 4.18.1
   protobufjs: '^8.7.1'
   brace-expansion: 5.0.12
