@@ -16,8 +16,6 @@ def store(tmp_path, monkeypatch):
     home = tmp_path / ".reign"
     home.mkdir()
     monkeypatch.setenv("REIGN_HOME", str(home))
-    import reign_constants
-    importlib.reload(reign_constants)
     import cron.suggestions as s
     importlib.reload(s)
     return s

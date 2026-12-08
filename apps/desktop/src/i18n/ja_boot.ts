@@ -13,6 +13,14 @@ export const jaBoot = {
       startingDesktopConnection: 'デスクトップ接続を開始中',
       startingReignDesktop: 'Reign Desktop を起動中…'
     },
+    // Webapp の起動時テキスト：ブラウザータブはデスクトップアプリを名乗らない（lib/boot-copy）。
+    webapp: {
+      ready: 'Reign の準備ができました',
+      steps: {
+        startingConnection: '接続を開始中',
+        startingReign: 'Reign を起動中…'
+      }
+    },
     errors: {
       backgroundExited: 'Reign バックグラウンドプロセスが終了しました。',
       backgroundExitedDuringStartup: '起動中に Reign バックグラウンドプロセスが終了しました。',

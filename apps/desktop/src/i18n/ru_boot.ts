@@ -13,6 +13,14 @@ export const ruBoot = {
       startingDesktopConnection: 'Запуск подключения приложения',
       startingReignDesktop: 'Запуск Reign Desktop…'
     },
+    // Тексты запуска Webapp: вкладка браузера не называет десктопное приложение (lib/boot-copy).
+    webapp: {
+      ready: 'Reign готов',
+      steps: {
+        startingConnection: 'Запуск подключения',
+        startingReign: 'Запускаем Reign…'
+      }
+    },
     errors: {
       backgroundExited: 'Фоновый процесс Reign завершён.',
       backgroundExitedDuringStartup: 'Фоновый процесс Reign завершился при запуске.',

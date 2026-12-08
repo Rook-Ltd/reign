@@ -40,8 +40,6 @@ def curator_env(tmp_path, monkeypatch):
     monkeypatch.setenv("REIGN_HOME", str(home))
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
 
-    import reign_constants
-    importlib.reload(reign_constants)
     from agent import curator
     importlib.reload(curator)
     yield {"home": home, "curator": curator}

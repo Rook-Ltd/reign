@@ -62,7 +62,6 @@ export function createPreviewAnnotateGuest(webview: PreviewDriveGuest | null): n
         '({ width: window.innerWidth, height: window.innerHeight })',
         signal
       )) as { height: number; width: number }
-
       signal?.throwIfAborted()
       const dataUrl = await window.reignDesktop.capturePreview?.({ rect, viewport, webContentsId })
 

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -216,7 +217,6 @@ describe('preview script wake scope', () => {
         { kind: 'type', selector: 'input', text: 'x'.repeat(10_000) },
         controller.signal
       )
-
       await vi.advanceTimersByTimeAsync(9_000)
       expect(live.size).toBeGreaterThan(0)
       controller.abort('interrupted')

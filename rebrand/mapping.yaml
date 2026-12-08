@@ -579,6 +579,9 @@ post_replace:
       with: display.get("skin", "rook") if isinstance(display, dict) else "rook"
     - plain: skin_name.strip() else "default")
       with: skin_name.strip() else "rook")
+    # v1.0.0: the normalizer lost its wrapping paren.
+    - regex: '(?m)skin_name\.strip\(\) else "default"$'
+      with: 'skin_name.strip() else "rook"'
     - plain: return entry[0] if entry else "default"
       with: return entry[0] if entry else "rook"
     - plain: '"description": "Classic Reign — gold and kawaii"'
@@ -645,6 +648,11 @@ post_replace:
     - plain: "  const name = displayName(bot, meta)\n  const { color, image, shape } = botAppearance(bot.name, meta)\n  // Same rule the rows use: keep a real photo or pet, drop the SVG backfill so\n  // the math face can animate.\n  const photo = Boolean(image && !isBackfilledFacePng(image))\n"
       with: "  const name = displayName(bot, meta)\n"
     - plain: "      data-slot=\"bot_chat_empty\"\n      // The name reads as the title of the chat, so it — not the stack as a\n      // whole — is what should sit on the optical center line. Lifting the\n      // stack by half the face's block does exactly that: the face hangs above\n      // the line and the text lands on it, the same balance the splash strikes\n      // with nothing above its lettering.\n      style={{ transform: `translateY(-${FACE_BLOCK / 2}px)` }}\n    >\n      <div className=\"w-full min-w-0\">\n        <div className=\"flex justify-center\" style={{ marginBottom: FACE_GAP }}>\n          <BotFace\n            color={avatarColor(color, bot.name)}\n            image={photo ? image : null}\n            mood=\"idle\"\n            name={bot.name}\n            shape={shape}\n            size={FACE_SIZE}\n          />\n        </div>\n\n        <Wordmark className=\"mb-1\" text={name} width=\"calc(80% - 1rem)\" />\n"
+      with: "      data-slot=\"bot_chat_empty\"\n    >\n      <div className=\"w-full min-w-0\">\n        <span\n          aria-hidden=\"true\"\n          className=\"mx-auto mb-6 block size-28 bg-foreground/20 sm:size-36\"\n          style={ROOK_MARK_STYLE}\n        />\n\n        <h2 className=\"m-0 mb-1 truncate text-lg font-medium tracking-tight text-foreground/80\">{name}</h2>\n"
+    # v1.0.0: upstream renamed BotFace to BotBadge.
+    - plain: "import { host, useValue, Wordmark } from '@reign/plugin-sdk'\n\nimport { avatarColor, botAppearance, BotBadge } from './avatar'\nimport { isBackfilledFacePng } from './avatar-image'\n"
+      with: "import { host, useValue } from '@reign/plugin-sdk'\n\n"
+    - plain: "      data-slot=\"bot_chat_empty\"\n      // The name reads as the title of the chat, so it — not the stack as a\n      // whole — is what should sit on the optical center line. Lifting the\n      // stack by half the face's block does exactly that: the face hangs above\n      // the line and the text lands on it, the same balance the splash strikes\n      // with nothing above its lettering.\n      style={{ transform: `translateY(-${FACE_BLOCK / 2}px)` }}\n    >\n      <div className=\"w-full min-w-0\">\n        <div className=\"flex justify-center\" style={{ marginBottom: FACE_GAP }}>\n          <BotBadge\n            color={avatarColor(color, bot.name)}\n            image={photo ? image : null}\n            mood=\"idle\"\n            name={bot.name}\n            shape={shape}\n            size={FACE_SIZE}\n          />\n        </div>\n\n        <Wordmark className=\"mb-1\" text={name} width=\"calc(80% - 1rem)\" />\n"
       with: "      data-slot=\"bot_chat_empty\"\n    >\n      <div className=\"w-full min-w-0\">\n        <span\n          aria-hidden=\"true\"\n          className=\"mx-auto mb-6 block size-28 bg-foreground/20 sm:size-36\"\n          style={ROOK_MARK_STYLE}\n        />\n\n        <h2 className=\"m-0 mb-1 truncate text-lg font-medium tracking-tight text-foreground/80\">{name}</h2>\n"
   # Primary bot avatar: Rook green squircle instead of upstream violet.
   - files:
@@ -941,6 +949,9 @@ post_replace:
         with:  'docker/build-push-action@bcafcacb16a39f128d818304e6c9c0c18556b85f # v7.1.0'
       - plain: "REIGN_TEST_WORKERS: 32\n"
         with:  "REIGN_TEST_WORKERS: \"\"\n"
+      # v1.0.0: six 16-core slices at 24 workers; hosted runners have 4 vCPUs, so let the runner pick.
+      - plain: "REIGN_TEST_WORKERS: 24\n"
+        with:  "REIGN_TEST_WORKERS: \"\"\n"
   - files:
       - ".github/workflows/tests.yml"
     replace:
@@ -1103,6 +1114,11 @@ post_replace:
     replace:
       - regex: '(\n    required = \{job for job, keys in _UPDATE_CONSUMER_LANES\.items\(\)\n                if any\(lanes\.get\(key\) in \("true", True\) for key in keys\)\}\n)(?!    if lanes\.get\("event_name"\))'
         with:  '\1    if lanes.get("event_name") in ("pull_request", "push"):\n        required.discard("tests-os")  # Reign: tests-os runs only on a manual dispatch\n'
+  - files:                # the action fetches rook-ltd/reign (renamed); URLs are not, so point the test's insteadOf at it
+      - tests/ci/test_plugin_validate_action.py
+    replace:
+      - plain: '"GIT_CONFIG_VALUE_0": "https://github.com/NousResearch/hermes-agent.git"}'
+        with:  '"GIT_CONFIG_VALUE_0": "https://github.com/rook-ltd/reign.git"}'
   - files:                # upstream slices len("HERMES_HOME=") == 12 by hand; REIGN_HOME= is 11
       - tests/conftest.py
     replace:
@@ -1115,6 +1131,13 @@ post_replace:
         with:  '"github": {"event_name": (detect or {}).get("event_name", event_name), "ref_type": "branch"},'
       - plain: 'assert "tests" in run and "tests-os" in run  # the unit lanes still run'
         with:  'assert "tests" in run  # the Linux unit lanes still run; Reign dispatches tests-os by hand'
+      # v1.0.0: the Windows arm64 leg is path-gated on PRs; under Reign no tests-os leg runs on PR or push.
+      - plain: '    assert _reached(pr_plain, "tests-os", "os-tests") is not None\n'
+        with:  '    assert _reached(pr_plain, "tests-os", "os-tests") is None  # Reign: tests-os runs only on a manual dispatch\n'
+      - plain: '    assert _reached(pr_arm64, "tests-os", "os-tests-win-arm64") is not None\n'
+        with:  '    assert _reached(pr_arm64, "tests-os", "os-tests-win-arm64") is None\n'
+      - plain: '    assert _reached(push_main, "tests-os", "os-tests-win-arm64") is not None\n'
+        with:  '    assert _reached(push_main, "tests-os", "os-tests-win-arm64") is None\n'
   - files:                # Rook's desktop-windows-installer.yml publishes prereleases from desktop-v* tags
       - tests/ci/test_workflow_job_graph.py
     replace:

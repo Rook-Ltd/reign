@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { displayPath, normalizeDisplayPath, pathLeaf } from './display-path'
+import { displayPath, displayProfilePath, normalizeDisplayPath, pathLeaf } from './display-path'
 
 describe('displayPath', () => {
   it('collapses a macOS home prefix to ~', () => {
@@ -43,5 +43,21 @@ describe('pathLeaf', () => {
     expect(pathLeaf('/Users/me/www/reign')).toBe('reign')
     expect(pathLeaf('~/www/reign')).toBe('reign')
     expect(pathLeaf('/')).toBe('/')
+  })
+})
+
+describe('displayProfilePath', () => {
+  it('collapses the home the profile folder lives under, wherever that is', () => {
+    expect(displayProfilePath('/srv/sandbox/home/.reign')).toBe('~/.reign')
+    expect(displayProfilePath('/srv/sandbox/home/.reign/profiles/ops')).toBe('~/.reign/profiles/ops')
+    expect(displayProfilePath('C:\\Users\\me\\.reign')).toBe('~/.reign')
+  })
+
+  it('keeps every character of a dotted path', () => {
+    expect(displayProfilePath('/home/me/.cache/x/.reign-custom')).toBe('~/.cache/x/.reign-custom')
+  })
+
+  it('leaves a custom REIGN_HOME outside a home untouched', () => {
+    expect(displayProfilePath('/opt/reign')).toBe('/opt/reign')
   })
 })

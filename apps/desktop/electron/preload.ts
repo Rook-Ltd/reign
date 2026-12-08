@@ -1,6 +1,9 @@
 import { contextBridge, ipcRenderer, webFrame, webUtils } from 'electron'
 
-import type { DesktopProfileRoute } from './desktop-profile'
+import { unwrapCloudSignInIpc } from '../../shared/src/cloud-signin-ipc'
+
+import type { DesktopDefaultProfileChange, DesktopProfileRoute } from './desktop-profile'
+import type { GatewayServiceBridge, GatewayServiceStatus } from './gateway-service-types'
 import type { HudModifierApi, HudModifierStatus } from './hud-modifier-types'
 import { customWindowControlsEnabled } from './window-controls'
 
@@ -15,7 +18,7 @@ const translucencySupport = ipcRenderer.sendSync('reign:translucency:support')
 const hudWindowing = ipcRenderer.sendSync('reign:hud:windowing')
 const hudNativeDrag = hudWindowing?.nativeDrag === true
 
-const launchFlags: { localModels?: boolean; assumeFreshInstall?: boolean } | undefined =
+const launchFlags: { localModels?: boolean; assumeFreshInstall?: boolean; launchId?: string } | undefined =
   ipcRenderer.sendSync('reign:feature-flags')
 
 // Local, sanitized skin payload for the first renderer theme paint. This does
@@ -27,8 +30,6 @@ const localSkin = ipcRenderer.sendSync('reign:skin:local')
 // a preference set in another window or in this machine's Webapp paints at once.
 const uiPreferencesSnapshot = ipcRenderer.sendSync('reign:ui-preferences:snapshot')
 
-import { unwrapExpectedNotFound } from './api-expected-404'
-
 contextBridge.exposeInMainWorld('reignDesktop', {
   glassSupported: translucencySupport?.glass === true,
   translucencySupported: translucencySupport?.translucency === true,
@@ -38,6 +39,8 @@ contextBridge.exposeInMainWorld('reignDesktop', {
   // Dev-only launch fact: an unpackaged app started with --fresh-install, so
   // onboarding treats this launch as a fresh install. Always false when packaged.
   assumeFreshInstall: launchFlags?.assumeFreshInstall === true,
+  // This app launch's id: the same in every window until the app quits.
+  launchId: typeof launchFlags?.launchId === 'string' ? launchFlags.launchId : undefined,
   localSkin: localSkin && typeof localSkin === 'object' ? localSkin : null,
   uiPreferences: {
     snapshot: uiPreferencesSnapshot && typeof uiPreferencesSnapshot === 'object' ? uiPreferencesSnapshot : null,
@@ -50,17 +53,20 @@ contextBridge.exposeInMainWorld('reignDesktop', {
       return () => ipcRenderer.removeListener('reign:ui-preferences:changed', listener)
     }
   },
-  getConnection: (profile, opts) => ipcRenderer.invoke('reign:connection', profile, opts),
+  getConnection: (profile, opts) => ipcRenderer.invoke('reign:connection', profile, opts).then(unwrapCloudSignInIpc),
   // Loopback origin that hosts YouTube's player for the file:// renderer.
   getEmbedHostOrigin: () => ipcRenderer.invoke('reign:embed-host:origin'),
   // Registry-scoped backend resolution: { connectionId, profile } → descriptor.
-  getConnectionFor: payload => ipcRenderer.invoke('reign:connection:for', payload),
+  getConnectionFor: payload => ipcRenderer.invoke('reign:connection:for', payload).then(unwrapCloudSignInIpc),
   getProfileRoutes: profiles => ipcRenderer.invoke('reign:plugin-profile-routes', profiles),
   revalidateConnection: () => ipcRenderer.invoke('reign:connection:revalidate'),
-  getGatewayWsUrl: profile => ipcRenderer.invoke('reign:gateway:ws-url', profile),
+  getGatewayWsUrl: (profile, options) =>
+    ipcRenderer
+      .invoke('reign:gateway:ws-url', profile, options?.wake ? { wake: true } : undefined)
+      .then(unwrapCloudSignInIpc),
   // Registry-scoped fresh WS URL: { connectionId, profile } → result shape of
   // getGatewayWsUrl, minted against that connection's backend.
-  getGatewayWsUrlFor: payload => ipcRenderer.invoke('reign:gateway:ws-url-for', payload),
+  getGatewayWsUrlFor: payload => ipcRenderer.invoke('reign:gateway:ws-url-for', payload).then(unwrapCloudSignInIpc),
   // { connectionId, profile, pluginId, path } → one-use local plugin socket URL, null, or { refused: 'permission' }.
   getPluginWsUrl: payload => ipcRenderer.invoke('reign:plugin:ws-url', payload),
   // Union agent roster across every registered connection.
@@ -332,20 +338,26 @@ contextBridge.exposeInMainWorld('reignDesktop', {
   oauthLoginConnectionConfig: (remoteUrl, options) =>
     ipcRenderer.invoke('reign:connection-config:oauth-login', remoteUrl, options),
   oauthLogoutConnectionConfig: remoteUrl => ipcRenderer.invoke('reign:connection-config:oauth-logout', remoteUrl),
-  // Reign Cloud: one portal login powers discovery + silent per-agent sign-in
-  // (cloud-auto-discovery Phase 3).
+  // Reign Cloud: one system-browser sign-in powers discovery + silent
+  // per-agent sign-in (portal token exchange).
   cloud: {
     status: () => ipcRenderer.invoke('reign:cloud:status'),
     login: () => ipcRenderer.invoke('reign:cloud:login'),
+    cancelLogin: () => ipcRenderer.invoke('reign:cloud:login-cancel'),
+    loginUrl: () => ipcRenderer.invoke('reign:cloud:login-url'),
     logout: () => ipcRenderer.invoke('reign:cloud:logout'),
-    discover: org => ipcRenderer.invoke('reign:cloud:discover', org),
-    agentSignIn: dashboardUrl => ipcRenderer.invoke('reign:cloud:agent-sign-in', dashboardUrl)
+    discover: () => ipcRenderer.invoke('reign:cloud:discover'),
+    agentSignIn: (dashboardUrl, agentId) => ipcRenderer.invoke('reign:cloud:agent-sign-in', dashboardUrl, agentId)
   },
   profile: {
     getDefault: () => ipcRenderer.invoke('reign:profile:default:get'),
     setDefault: (route: DesktopProfileRoute) => ipcRenderer.invoke('reign:profile:default:set', route),
-    onDefaultChanged: (callback: (route: DesktopProfileRoute | null) => void) => {
-      const listener = (_event: Electron.IpcRendererEvent, route: DesktopProfileRoute | null) => callback(route)
+    onDefaultChanged: (callback: (route: DesktopProfileRoute | null, change?: DesktopDefaultProfileChange) => void) => {
+      const listener = (
+        _event: Electron.IpcRendererEvent,
+        route: DesktopProfileRoute | null,
+        change?: DesktopDefaultProfileChange
+      ) => callback(route, change)
       ipcRenderer.on('reign:profile:default:changed', listener)
 
       return () => ipcRenderer.removeListener('reign:profile:default:changed', listener)
@@ -358,10 +370,10 @@ contextBridge.exposeInMainWorld('reignDesktop', {
       ipcRenderer.invoke('reign:profile:connections:remember', connectionId, profile),
     set: name => ipcRenderer.invoke('reign:profile:set', name)
   },
-  // The handler resolves an expected 404 with a sentinel instead of rejecting
-  // (Electron logs a stack for every rejected invoke). Turn it back into the
-  // rejection the renderer expects — see electron/api-expected-404.ts.
-  api: request => ipcRenderer.invoke('reign:api', request).then(unwrapExpectedNotFound),
+  // Main answers with its envelope (apps/shared/src/cloud-signin-ipc.ts): the
+  // remote body, a refused Cloud sign-in, or an expected 404 (which Electron
+  // would otherwise log with a stack), each its own variant, never by shape.
+  api: request => ipcRenderer.invoke('reign:api', request).then(unwrapCloudSignInIpc),
   notify: payload => ipcRenderer.invoke('reign:notify', payload),
   notifySupported: () => ipcRenderer.invoke('reign:notify:supported'),
   claimStartupLatency: () => ipcRenderer.invoke('reign:startup-latency:claim'),
@@ -437,6 +449,16 @@ contextBridge.exposeInMainWorld('reignDesktop', {
       return () => ipcRenderer.removeListener('reign:minimize-to-tray:changed', listener)
     }
   },
+  gatewayService: {
+    get: () => ipcRenderer.invoke('reign:gateway-service:get'),
+    set: enabled => ipcRenderer.invoke('reign:gateway-service:set', enabled),
+    onChanged: callback => {
+      const listener = (_event: unknown, status: GatewayServiceStatus) => callback(status)
+      ipcRenderer.on('reign:gateway-service:changed', listener)
+
+      return () => ipcRenderer.removeListener('reign:gateway-service:changed', listener)
+    }
+  } satisfies GatewayServiceBridge,
   setDisableF12: blocked => ipcRenderer.send('reign:devtools:disable-f12', blocked),
   setF12ShortcutActive: active => ipcRenderer.send('reign:f12ShortcutActive', Boolean(active)),
   onF12Shortcut: callback => {
@@ -582,6 +604,21 @@ contextBridge.exposeInMainWorld('reignDesktop', {
       return () => ipcRenderer.removeListener(channel, listener)
     }
   },
+  userDevice: {
+    state: () => ipcRenderer.invoke('reign:user-device:state'),
+    setMode: mode => ipcRenderer.invoke('reign:user-device:set-mode', mode),
+    authorize: params => ipcRenderer.invoke('reign:user-device:authorize', params),
+    grant: (sessionId, scope) => ipcRenderer.invoke('reign:user-device:grant', sessionId, scope),
+    exec: params => ipcRenderer.invoke('reign:user-device:exec', params),
+    cancel: params => ipcRenderer.invoke('reign:user-device:cancel', params),
+    release: params => ipcRenderer.invoke('reign:user-device:release', params),
+    onChanged: callback => {
+      const listener = (_event, payload) => callback(payload)
+      ipcRenderer.on('reign:user-device:changed', listener)
+
+      return () => ipcRenderer.removeListener('reign:user-device:changed', listener)
+    }
+  },
   onClosePreviewRequested: callback => {
     const listener = () => callback()
     ipcRenderer.on('reign:close-preview-requested', listener)
@@ -613,6 +650,23 @@ contextBridge.exposeInMainWorld('reignDesktop', {
     return () => ipcRenderer.removeListener('reign:deep-link', listener)
   },
   signalDeepLinkReady: () => ipcRenderer.invoke('reign:deep-link-ready'),
+  // A pop-out's Sign in to Nous: the main window runs it (electron/cloud-signin-window.ts).
+  requestCloudSignIn: () => ipcRenderer.send('reign:cloud-signin:request'),
+  takeCloudSignInRequest: () => ipcRenderer.invoke('reign:cloud-signin:take'),
+  onCloudSignInRequested: callback => {
+    const listener = () => callback()
+    ipcRenderer.on('reign:cloud-signin:start', listener)
+
+    return () => ipcRenderer.removeListener('reign:cloud-signin:start', listener)
+  },
+  // The main window's sign-in succeeded: every window hears it (a parked Cloud machine redials).
+  cloudSignInDone: () => ipcRenderer.send('reign:cloud-signin:done'),
+  onCloudSignedIn: callback => {
+    const listener = () => callback()
+    ipcRenderer.on('reign:cloud-signin:signed-in', listener)
+
+    return () => ipcRenderer.removeListener('reign:cloud-signin:signed-in', listener)
+  },
   probePluginRepo: payload => ipcRenderer.invoke('reign:plugin:probe', payload),
   installDesktopPlugin: payload => ipcRenderer.invoke('reign:plugin:installDesktop', payload),
   removeDesktopPlugin: payload => ipcRenderer.invoke('reign:plugin:removeDesktop', payload),
@@ -734,6 +788,14 @@ contextBridge.exposeInMainWorld('reignDesktop', {
     check: opts => ipcRenderer.invoke('reign:updates:check', opts),
     apply: opts => ipcRenderer.invoke('reign:updates:apply', opts),
     setChannel: name => ipcRenderer.invoke('reign:updates:channel:set', name),
+    getPrestage: () => ipcRenderer.invoke('reign:updates:prestage:get'),
+    setPrestage: enabled => ipcRenderer.invoke('reign:updates:prestage:set', enabled),
+    onStatus: callback => {
+      const listener = (_event, payload) => callback(payload)
+      ipcRenderer.on('reign:updates:status', listener)
+
+      return () => ipcRenderer.removeListener('reign:updates:status', listener)
+    },
     onProgress: callback => {
       const listener = (_event, payload) => callback(payload)
       ipcRenderer.on('reign:updates:progress', listener)

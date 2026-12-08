@@ -187,7 +187,7 @@ msg_id=$(reign send --to discord:#ops --json "build started" \
 Signal, SMS, WhatsApp Cloud API, and most others — `reign send` calls
 the platform's REST endpoint directly using credentials from
 `~/.reign/.env` and `~/.reign/config.yaml` (or the equivalent files under
-your resolved Reign home — `%LOCALAPPDATA%\reign` on Windows, or the profile
+your resolved Reign home — `%LOCALAPPDATA%\reign` on Windows, or the agent
 directory when `REIGN_HOME` / `-p` is set). It's a standalone subprocess
 that exits as soon as the message is delivered.
 
@@ -198,9 +198,9 @@ C:\Users\me\AppData\Local\reign\config.yaml (no platforms.discord block),
 environment (DISCORD_BOT_TOKEN unset), external secret sources (none configured)`.
 When a gateway started from the same home has that platform connected, the
 token only exists in the gateway's process environment — add it to that home's
-`.env` so `reign send` can use it. When your shell is scoped to a profile home
+`.env` so `reign send` can use it. When your shell is scoped to an agent home
 (`REIGN_HOME=<root>/profiles/<name>`) but the connected gateway runs from the
-default root, the error says so — the gateway never read the profile's `.env`,
+default root, the error says so — the gateway never read the agent's `.env`,
 and `reign send --list` points at the root's `channel_directory.json`.
 
 A live gateway is only required for **plugin platforms** that rely on a

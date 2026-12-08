@@ -395,7 +395,6 @@ describe('derived tone ladder', () => {
     // DARK_SEEDS/LIGHT_SEEDS are now the Rook monochrome palette, but the
     // ladder knobs are still the ones fitted against these literals.
     const { buildPalette } = await importThemeWithCleanEnv()
-
     const dark = {
       DARK_THEME: {
         color: buildPalette(
@@ -422,7 +421,6 @@ describe('derived tone ladder', () => {
         )
       }
     }
-
     const light = {
       LIGHT_THEME: {
         color: buildPalette(

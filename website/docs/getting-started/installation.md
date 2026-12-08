@@ -67,7 +67,7 @@ installation and builds the desktop app. See [Reign Desktop](../user-guide/deskt
 
 There is no separate remote-only Desktop download. To use Desktop with a Reign
 backend on another machine, install one of the packages above and connect it
-from **Settings → Gateways**; see
+from **Settings → Machines**; see
 [Connecting to a remote backend](../user-guide/desktop.md#connecting-to-a-remote-backend).
 
 :::note Desktop bundle OS requirements and fallbacks
@@ -190,7 +190,7 @@ That logs you in, sets Nous as your provider, and turns on the Tool Gateway in o
 :::
 
 :::tip Already running Reign on another machine?
-You don't need to rebuild your setup from scratch. Restore a full backup with `reign import` (see [Exporting Reign to another machine](../reference/faq.md#exporting-reign-to-another-machine)), or bring over a single agent with `reign profile import` (see [Moving a single profile to another machine](../reference/faq.md#moving-a-single-profile-to-another-machine)). Note that a profile export excludes credentials by design, so an export alone is not a full backup — [`reign backup` vs `reign profile export`](../reference/faq.md#reign-backup-vs-reign-profile-export) explains which to use.
+You don't need to rebuild your setup from scratch. Restore a full backup with `reign import` (see [Exporting Reign to another machine](../reference/faq.md#exporting-reign-to-another-machine)), or bring over a single agent with `reign profile import` (see [Moving a single agent to another machine](../reference/faq.md#moving-a-single-profile-to-another-machine)). Note that an agent export excludes credentials by design, so an export alone is not a full backup — [`reign backup` vs `reign profile export`](../reference/faq.md#reign-backup-vs-reign-profile-export) explains which to use.
 :::
 
 ---

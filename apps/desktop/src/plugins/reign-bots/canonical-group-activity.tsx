@@ -112,7 +112,6 @@ export function useCanonicalRoomLive(events: CanonicalGroupEvent[], driver: Cano
   const log = events as RoomLogEvent[]
   const focus = useMemo(() => focusThread(log, replyThread), [log, replyThread])
   const outcomes = useMemo(() => memberOutcomes(log), [log])
-
   const stopConfirmed = !!driver?.counts && driver.working === false && activity?.length === 0 &&
     driver.pending_actions?.length === 0 && Object.entries(driver.counts).every(([status, count]) =>
       count === 0 || ['settled', 'cancelled', 'failed'].includes(status))
@@ -190,7 +189,7 @@ export function CanonicalGroupNotices({ readError, error, journalError, notice, 
   onRefresh: () => void
   onJournalReload: () => void
 }) {
-  return <div className="px-4"><div className="mx-auto w-full max-w-3xl">
+  return <div className="px-4"><div className="mx-auto w-full max-w-[var(--portal-conversation-column,48rem)]" data-room-notices="">
     {readError && <div className="py-1.5 text-xs text-destructive" role="alert">{readError}<Button onClick={onRefresh}>{labels.refresh}</Button></div>}
     {error && <div className="py-1.5 text-xs text-destructive" role="alert">{error}</div>}
     {journalError && <div className="py-1.5 text-xs text-destructive" role="alert">

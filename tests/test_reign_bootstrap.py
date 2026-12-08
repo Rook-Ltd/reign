@@ -44,7 +44,7 @@ def _fresh_import():
     runs again and the platform check re-evaluates.
     """
     sys.modules.pop("reign_bootstrap", None)
-    import reign_bootstrap  # noqa: WPS433
+    import reign_bootstrap
     return reign_bootstrap
 
 

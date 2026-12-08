@@ -1,11 +1,11 @@
 import { translateNow } from '@/i18n'
-import type { SessionInfo } from '@/reign'
+import type { ProfileScope, SessionInfo } from '@/reign'
 import { getAllSessionMessages } from '@/reign'
 import { notify, notifyError } from '@/store/notifications'
 
 interface ExportSessionParams {
   sessionId: string
-  profile?: string | null
+  profile?: ProfileScope
   title?: string | null
   session?: SessionInfo
 }

@@ -24,8 +24,6 @@ def curator_env(tmp_path, monkeypatch):
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
 
     import importlib
-    import reign_constants
-    importlib.reload(reign_constants)
     from agent import curator
     importlib.reload(curator)
     from tools import skill_usage

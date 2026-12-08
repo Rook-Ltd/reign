@@ -5,6 +5,7 @@
  * so an empty conversation still says whose it is.
  */
 
+import * as sdk from '@reign/plugin-sdk'
 import { host, useValue } from '@reign/plugin-sdk'
 
 import { $botMeta, $lastRoster } from './data'
@@ -12,6 +13,8 @@ import { useBots } from './i18n'
 import { displayName } from './labels'
 import { botRosterMeta } from './routing'
 import type { RosterRow } from './types'
+
+const usePortalShell = typeof sdk !== 'undefined' && 'usePortalShell' in sdk ? sdk.usePortalShell : undefined
 
 // The Rook imagemark, masked so it renders in the theme's foreground.
 const ROOK_MARK_MASK = `url(${import.meta.env.BASE_URL}rook-mark-outline.svg) center / contain no-repeat`
@@ -50,6 +53,7 @@ function botForChat(roster: readonly RosterRow[], sessionId: string): null | Ros
 
 export function BotChatEmpty({ sessionId }: { sessionId: string }) {
   const b = useBots()
+  const portal = usePortalShell?.() ?? false
   // Subscribed, not read once: roster, metadata and focus all land after the
   // transcript mounts. This is also how the state appears at all — the slot
   // mounts for every empty session and only resolves to a bot once the roster
@@ -83,7 +87,10 @@ export function BotChatEmpty({ sessionId }: { sessionId: string }) {
 
         <h2 className="m-0 mb-1 truncate text-lg font-medium tracking-tight text-foreground/80">{name}</h2>
 
-        <p className="m-0 text-center leading-normal tracking-tight">{b.bot.chatEmpty}</p>
+        {/* The redesign asks the agent's own question by name. */}
+        <p className="m-0 text-center leading-normal tracking-tight">
+          {portal ? b.bot.chatEmptyAsk(name) : b.bot.chatEmpty}
+        </p>
       </div>
     </div>
   )

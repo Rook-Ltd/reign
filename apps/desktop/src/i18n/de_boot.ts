@@ -13,6 +13,14 @@ export const deBoot = {
       startingDesktopConnection: 'Desktop-Verbindung wird gestartet',
       startingReignDesktop: 'Reign Desktop wird gestartet…'
     },
+    // Die Boot-Texte der Webapp: ein Browser-Tab nennt nicht die Desktop-App (lib/boot-copy).
+    webapp: {
+      ready: 'Reign ist bereit',
+      steps: {
+        startingConnection: 'Verbindung wird gestartet',
+        startingReign: 'Reign wird gestartet…'
+      }
+    },
     errors: {
       backgroundExited: 'Der Reign-Hintergrundprozess wurde beendet.',
       backgroundExitedDuringStartup: 'Der Reign-Hintergrundprozess wurde während des Starts beendet.',
@@ -74,6 +82,7 @@ export const deBoot = {
       signedInMessage: 'Wird mit dem Remote-Gateway neu verbunden…',
       signInIncompleteTitle: 'Sign-in unvollständig',
       signInIncompleteMessage: 'Das Anmeldefenster wurde geschlossen, bevor die Authentifizierung abgeschlossen war.',
+      browserSignInIncompleteMessage: 'Die Anmeldung wurde im Browser nicht abgeschlossen.',
       signInFailed: 'Sign-in fehlgeschlagen',
       signInToRemoteGateway: 'Beim Remote-Gateway anmelden',
       signInWithProvider: provider => `Mit ${provider} anmelden`,

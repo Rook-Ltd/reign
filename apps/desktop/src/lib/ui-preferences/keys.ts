@@ -27,10 +27,15 @@ const SHARED_KEYS: ReadonlySet<string> = new Set([
   'reign.desktop.backdrop.v1',
   'reign.desktop.chat-text-scale.v1',
   'reign.desktop.interfaceMode.v1',
+  'reign.desktop.portalAccent.v1',
+  'reign.desktop.portalArtwork.v1',
+  'reign.desktop.portalDensity.v1',
+  'reign.desktop.portalReadingWidth.v1',
   'reign.desktop.textDirection',
   'reign.desktop.translucency.v2',
   'reign.desktop.user-bubble-transparency.v1',
   // Sessions sidebar and profile rail.
+  'reign.desktop.agentShell.v1',
   'reign.desktop.agentsGroupedByWorkspace',
   'reign.desktop.profileColors',
   'reign.desktop.profileOrder',
@@ -49,6 +54,7 @@ const SHARED_KEYS: ReadonlySet<string> = new Set([
   'reign.desktop.sidebarSortKey',
   // Status bar.
   'reign.desktop.statusbarHidden.v2',
+  'reign.desktop.statusbarOrder.v1',
   'reign.desktop.statusbarVisible.v2',
   // Transcript and tools.
   'reign.desktop.hideThreadTimeline',
@@ -69,6 +75,7 @@ const SHARED_KEYS: ReadonlySet<string> = new Set([
   // Guidance: what the user already skipped, saw or dismissed does not come
   // back in every new browser or origin (#145600).
   'reign-onboarding-skipped-v1',
+  'reign.desktop.guidance.v1',
   'reign.desktop.tips.last.v1',
   'reign.desktop.tips.next.v1',
   'reign.desktop.tips.retired.v1',

@@ -27,8 +27,6 @@ def curator_env(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("REIGN_HOME", str(home))
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
 
-    import reign_constants
-    importlib.reload(reign_constants)
     from agent import curator
     importlib.reload(curator)
     from reign_cli import update_cmd_maint

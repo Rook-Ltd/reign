@@ -75,4 +75,4 @@ Check status with `reign gateway status` — IRC connection state is reported th
 ## Notes
 
 - Long agent replies are automatically split into multiple `PRIVMSG` lines to stay within the IRC line limit (`max_message_length`, default 450 bytes after protocol overhead).
-- The adapter acquires a scoped credential lock per server+nick, so two Reign profiles won't fight over the same IRC identity.
+- The adapter acquires a scoped credential lock per server+nick, so two Reigns won't fight over the same IRC identity.

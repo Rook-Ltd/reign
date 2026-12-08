@@ -22,6 +22,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("REIGN_HOME", str(tmp_path))
     monkeypatch.setenv("REIGN_DASHBOARD_SESSION_TOKEN", "clamp-test-token")
     from reign_cli import web_server
+    monkeypatch.setattr(web_server, "_SESSION_TOKEN", "clamp-test-token")
     from persistence_assembly import open_persistence, profile_scope
     from tests.fixtures.storage_seed import seed_session
 

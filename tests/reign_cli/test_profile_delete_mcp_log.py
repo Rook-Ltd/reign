@@ -8,7 +8,7 @@ import pytest
 from reign_cli import profiles
 from reign_cli.mcp_config import _probe_single_server
 from reign_constants import reset_reign_home_override, set_reign_home_override
-from tools.mcp import config as mcp_tool_config
+from tools.mcp import transport as mcp_tool_config
 
 
 @pytest.mark.platforms("windows")

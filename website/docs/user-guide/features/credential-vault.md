@@ -127,7 +127,7 @@ is ever typed as browser input.
 - **CLI**: `reign vault list`, `reign vault add`, `reign vault rm <handle>`,
   `reign vault sources`, `reign vault key`.
 
-Items live encrypted under `~/.reign/vault/`, scoped to the profile. Labels,
+Items live encrypted under `~/.reign/vault/`, scoped to the agent. Labels,
 site origins and login identifiers are visible metadata; passwords and card
 values never leave the vault except into the page.
 
@@ -156,20 +156,20 @@ vault:
 
 With `keychain` and no reachable keychain (a headless Linux server, an SSH
 session without a desktop keyring), a new vault's key goes to `vault.key` as
-before, with a warning in the log. Each profile gets its own keychain entry,
-named in `~/.reign/vault/vault.keyref` (which holds no secret). A profile
+before, with a warning in the log. Each agent gets its own keychain entry,
+named in `~/.reign/vault/vault.keyref` (which holds no secret). An agent
 made with `reign profile create --clone-all` gets an entry of its own while it
 is being created, so the original moving its key back to a file later cannot
 leave the copy without a key; if the keychain cannot be reached at that moment,
 the clone is refused with a message instead of sharing the original's entry. A
-renamed profile switches to an entry of its own the first time it opens its
+renamed agent switches to an entry of its own the first time it opens its
 vault, and never deletes the entry it came from.
 
 What changes in keychain mode:
 
 - **Backups and copies hold the vault without its key.** `reign backup`, a
   synced or copied `~/.reign`, or a disk image no longer carries everything
-  needed to open the vault. Before moving a profile to another machine, run
+  needed to open the vault. Before moving an agent to another machine, run
   `reign vault key migrate --to file`.
 - **The keychain may ask.** macOS can ask whether Reign may use the entry
   (for example after an update replaces Reign' Python), and a locked Linux

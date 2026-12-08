@@ -1,7 +1,9 @@
 import { expect, test, vi } from 'vitest'
 
+import { pluginWsPath } from '../../shared/src/plugin-ws-path'
+
 import { createLocalGatewayDials, type GatewayEndpoint } from './local-gateway'
-import { createPluginWsUrlHandler, pluginWsPath } from './plugin-ws-url'
+import { createPluginWsUrlHandler } from './plugin-ws-url'
 
 // PLG-1: a local gateway's plugin socket rides the native-http grant its REST twin uses. The grant
 // is attached as a header to the one dial main prepared, never placed in the renderer's URL.
@@ -20,7 +22,6 @@ test('a plugin dial carries the grant header once and never in its URL', () => {
   expect(dials.headers({ ...details, webContentsId: 8 })).toBeNull()
   // A different path carrying the same nonce gets nothing.
   expect(dials.headers({ ...details, url: url.replace('/kanban/events', '/other/events') })).toBeNull()
-
   // The same nonce and path aimed at another server, scheme or port gets nothing.
   for (const elsewhere of ['ws://evil.example:9', 'wss://127.0.0.1:9', 'ws://127.0.0.1:10', 'ws://localhost:9']) {
     expect(dials.headers({ ...details, url: url.replace('ws://127.0.0.1:9', elsewhere) })).toBeNull()

@@ -1,6 +1,37 @@
 import { translateNow } from '@/i18n'
+import type { ReignGateway } from '@/reign'
 
 export type GatewayReconnectSource = 'manual' | 'restart-followthrough'
+
+export interface PrimaryGatewayRecoveryResult {
+  gateway: ReignGateway | null
+  reauthError: unknown
+}
+
+type PrimaryGatewayRecoveryHandler = () => Promise<PrimaryGatewayRecoveryResult>
+
+const primaryRecoveryHandlers = new WeakMap<ReignGateway, PrimaryGatewayRecoveryHandler>()
+
+export function registerPrimaryGatewayRecovery(
+  gateway: ReignGateway,
+  handler: PrimaryGatewayRecoveryHandler
+): () => void {
+  primaryRecoveryHandlers.set(gateway, handler)
+
+  return () => {
+    if (primaryRecoveryHandlers.get(gateway) === handler) {
+      primaryRecoveryHandlers.delete(gateway)
+    }
+  }
+}
+
+export function recoverRegisteredPrimaryGateway(
+  gateway: ReignGateway
+): Promise<PrimaryGatewayRecoveryResult> | null {
+  const handler = primaryRecoveryHandlers.get(gateway)
+
+  return handler ? handler() : null
+}
 
 export interface GatewayReconnectOptions {
   /**

@@ -53,7 +53,6 @@ function mount(
   stdout.on('data', chunk => {
     out.text += chunk.toString()
   })
-
   const element = (
     <ActiveSessionSwitcher
       currentSessionId={current}
@@ -67,7 +66,6 @@ function mount(
       t={DEFAULT_THEME}
     />
   )
-
   const instance = renderSync(element, {
     stdin: stdin as any,
     stdout: stdout as any,
