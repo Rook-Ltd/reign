@@ -1087,6 +1087,11 @@ post_replace:
     replace:
       - plain: '_OFFICIAL_URL = "https://github.com/rook-ltd/reign.git"'
         with:  '_OFFICIAL_URL = "https://github.com/NousResearch/hermes-agent.git"'
+  - files:                # sorted(): reign_bootstrap.py sorts after inspect.py (hermes_ sorted before)
+      - "tests/reign_cli/test_kanban_worker_argv.py"
+    replace:
+      - plain: 'workspace.iterdir()) == ["reign_bootstrap.py", "inspect.py"]'
+        with:  'workspace.iterdir()) == ["inspect.py", "reign_bootstrap.py"]'
   - files:                # release fixtures: URL spans are shielded, so their bundle names lag the
       - "tests/scripts/test_release_r2.py"   # renamed expectations; SigV4 vectors sign the upstream paths
     replace:

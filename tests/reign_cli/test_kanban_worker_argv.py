@@ -80,7 +80,7 @@ def test_spawned_worker_ignores_same_named_modules_in_its_workspace(tmp_path, mo
     monkeypatch.delenv("PYTHONPATH", raising=False)
     workspace, log, _ = _spawn_in_workspace(tmp_path, monkeypatch, ["reign_bootstrap.py", "inspect.py"])
 
-    assert sorted(p.name for p in workspace.iterdir()) == ["reign_bootstrap.py", "inspect.py"], log
+    assert sorted(p.name for p in workspace.iterdir()) == ["inspect.py", "reign_bootstrap.py"], log
     assert "Kanban owner refused: 'REIGN_KANBAN_RUN_ID'" in log  # the installed client ran to its own check
 
 
