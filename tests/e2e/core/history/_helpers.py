@@ -25,6 +25,7 @@ import threading
 import time
 from pathlib import Path
 from typing import Any, Iterable
+from tests.fixtures.child_env import reign_child_env
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 
@@ -319,7 +320,7 @@ def assert_usage_matches(reign_home: Path, sids: list[str], records: list[dict[s
 
 
 def child_env(home: Path, reign_home: Path, workdir: Path) -> dict[str, str]:
-    env = {k: os.environ[k] for k in _ENV_ALLOW if k in os.environ}
+    env = reign_child_env(_ENV_ALLOW)
     env.update(
         HOME=str(home), REIGN_HOME=str(reign_home), PWD=str(workdir),
         REIGN_TEST_ISOLATION=str(reign_home),
@@ -580,7 +581,7 @@ class InProcessSession:
 
     def __init__(self, base_url: str, reign_home: Path, sid: str, *, platform: str = "cli") -> None:
         from reign_cli.config import load_config
-        from reign_cli.tools_config import _get_platform_tools
+        from tools.toolsets import _get_platform_tools
         from persistence_assembly import open_persistence, profile_scope
         from run_agent import AIAgent
 

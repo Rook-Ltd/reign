@@ -467,3 +467,51 @@ def test_recovery_module_end_to_end_in_a_real_fresh_process(tmp_path):
     assert [argv[argv.index("-p") + 1] for argv in restarts] == ["coder", "default"]
     for argv in restarts:
         assert argv[-4:] == ["gateway", "restart", "--interrupt", "--detach"]
+
+
+def test_serve_unit_names_take_their_profile_suffix_from_the_profile_id_owner(monkeypatch):
+    """Discovery and the skip payload share one unit predicate: a structural family plus a
+    profile-id suffix judged by reign_constants.PROFILE_ID_RE (state-24, #155595)."""
+    import re
+
+    import reign_constants
+
+    recovery = importlib.import_module("reign_cli.update_restart_recovery")
+    assert recovery._PROFILE_ID_RE is reign_constants.PROFILE_ID_RE
+    longest = "a" * 64
+
+    def listed(names):
+        result = SimpleNamespace(stdout="".join(f"{name} loaded active running Reign\n" for name in names))
+        return recovery._listed_serve_units(["systemctl", "--user"], run=lambda *_a, **_k: result)
+
+    def skipped(entries):
+        payload = {"profiles": [], "serve_units": {"recover": True, "skip": entries}}
+        return recovery._parse_payload(io.StringIO(json.dumps(payload)))[3]
+
+    accepted = [
+        "reign-serve.service", "reign-dashboard.service", "reign-serve-coder.service",
+        "reign-serve-a_b-c9.service", f"reign-dashboard-{longest}.service",
+    ]
+    rejected = [
+        "reign-server.service", "reign-serve-.service", "reign-serve--x.service",
+        "reign-serve-Coder.service", f"reign-serve-{longest}a.service", "reign-serve-zz.custom.service",
+        "reign-serve-coder.service.service", "reign-gateway-coder.service",
+        "reign-serve-coder.service.old",
+    ]
+    assert listed(accepted + rejected) == accepted
+    assert skipped([*accepted, *rejected, "reign-serve-co\nder", "reign-serve-coder\n"]) == [
+        unit.removesuffix(".service") for unit in accepted
+    ]
+    assert skipped([
+        {"scope": "user", "unit": "reign-serve-coder.service"},
+        {"scope": "machine", "unit": "reign-serve-coder.service"},
+        "system/reign-dashboard",
+    ]) == ["user/reign-serve-coder", "system/reign-dashboard"]
+
+    # A different owner grammar moves both callers; the bare family stays structural.
+    monkeypatch.setattr(recovery, "_PROFILE_ID_RE", re.compile(r"^zz\.[a-z]+$"))
+    swapped = ["reign-serve.service", "reign-serve-zz.custom.service"]
+    assert listed(["reign-serve-coder.service", *swapped]) == swapped
+    assert skipped(["reign-serve-coder", "reign-serve-zz.custom", "user/reign-dashboard"]) == [
+        "reign-serve-zz.custom", "user/reign-dashboard",
+    ]

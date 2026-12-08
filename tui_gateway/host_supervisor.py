@@ -21,7 +21,8 @@ from typing import Any
 
 from reign_constants import get_reign_home
 from reign_cli._startup_fast import project_root_str
-from tools.environments.local import reign_subprocess_env
+from reign_platform.resolver.git import inspect_git
+from terminal_backends.local import reign_subprocess_env
 
 logger = logging.getLogger(__name__)
 
@@ -92,6 +93,8 @@ def _check_output(argv: list[str], **kwargs: Any) -> str:
 
 def _build_sha() -> str:
     """HEAD sha or ``"unknown"``; shared with ``compute_host`` so the hello handshake agrees."""
+    if not inspect_git(cwd=_repo_root()).usable:
+        return "unknown"
     return _check_output(["git", "rev-parse", "HEAD"], cwd=str(_repo_root())) or "unknown"
 
 

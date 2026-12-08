@@ -33,7 +33,7 @@ VERDICT_PORTABLE = "portable"
 
 # Top-level packages that are Reign's own process state when imported by a plugin.
 REIGN_PACKAGES: frozenset = frozenset({
-    "agent", "tools", "reign_cli", "gateway", "cron", "providers", "plugins", "tui_gateway",
+    "agent", "tools", "browser", "speech", "approval", "bots", "terminal_backends", "reign_cli", "gateway", "cron", "providers", "plugins", "tui_gateway",
     "acp_adapter", "run_agent", "cli", "model_tools", "toolsets", "reign_state", "reign_constants",
     "reign_logging", "reign_time", "utils", "registration_lifecycle", "reign_platform", "reign_agent",
 })

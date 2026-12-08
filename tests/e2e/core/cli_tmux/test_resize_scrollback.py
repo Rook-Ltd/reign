@@ -27,6 +27,7 @@ import pytest
 
 from tests.e2e.core.cli_tmux._classic import require_tmux
 from tests.fakes.fake_llm_provider import FakeLLMServer, Text, write_reign_home
+from tests.fixtures.child_env import reign_child_env
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 WORDS = {1: 60, 2: 260, 3: 130}
@@ -98,7 +99,7 @@ def test_resizes_keep_each_transcript_line_once_in_tmux_scrollback(tmp_path: Pat
 
     with llm:
         write_reign_home(home / ".reign", llm.base_url)
-        env = {k: v for k, v in os.environ.items() if not k.startswith(("REIGN_", "TMUX"))}
+        env = reign_child_env(lambda k: not k.startswith(("REIGN_", "TMUX")))
         env.update(HOME=str(home), REIGN_HOME=str(home / ".reign"), PYTHONPATH=str(REPO_ROOT),
                    TERM="xterm-256color", REIGN_STATE_DB_GUARD_BYPASS="1", PYTHONFAULTHANDLER="1")
         argv = [sys.executable, "-m", "reign_cli.main", "chat", "--cli", "--yolo"]

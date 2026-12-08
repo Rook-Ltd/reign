@@ -5,12 +5,13 @@ import subprocess
 import sys
 
 import pytest
+from tests.fixtures.child_env import reign_child_env
 
 
 @pytest.mark.parametrize('populated', [False, True])
 def test_session_observation_preserves_storage(tmp_path, populated):
     repo = Path(__file__).resolve().parents[2]
-    env = {k: os.environ[k] for k in ('PATH', 'SYSTEMROOT', 'LANG', 'TZ', 'REIGN_DISABLE_LAZY_INSTALLS') if k in os.environ}
+    env = reign_child_env(('PATH', 'SYSTEMROOT', 'LANG', 'TZ'))
     env.update(HOME=str(tmp_path), USERPROFILE=str(tmp_path), REIGN_HOME=str(tmp_path / 'profile'), PYTHONPATH=str(repo))
     (tmp_path / 'profile').mkdir()
     code = '''

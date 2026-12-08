@@ -203,6 +203,6 @@ ACP temporarily installs an approval callback on the terminal tool during prompt
 ## Related files
 
 - `tests/acp_adapter/` — ACP test suite
-- `toolsets.py` — `reign-acp` toolset definition
+- `tools/toolsets.py` — `reign-acp` toolset definition
 - `reign_cli/main.py` — `reign acp` CLI subcommand
 - `pyproject.toml` — `[acp]` optional dependency + `reign-acp` script

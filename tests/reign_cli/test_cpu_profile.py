@@ -7,12 +7,13 @@ import sys
 from pathlib import Path
 
 import pytest
+from tests.fixtures.child_env import reign_child_env
 
 REPO = Path(__file__).resolve().parents[2]
 
 
 def _run(args: list[str], reign_home: Path, **extra_env: str) -> subprocess.CompletedProcess:
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("REIGN_", "TERMUX_"))}
+    env = reign_child_env(lambda k: not k.startswith(("REIGN_", "TERMUX_")))
     env.update({"REIGN_HOME": str(reign_home), "PYTHONPATH": str(REPO), **extra_env})
     return subprocess.run(
         [sys.executable, *args], cwd=REPO, env=env, capture_output=True, text=True, timeout=120, check=False)

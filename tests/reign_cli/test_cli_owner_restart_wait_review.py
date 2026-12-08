@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 import pytest
 
 from reign_cli.gateway_client import DISCONNECTED, GatewayClientError, GatewayRPCError
-from reign_cli.gateway_connection import GatewayConnection
+from reign_cli.gateway_connection import GatewayConnection, stop_newest_wait
 from reign_cli.gateway_owner_restart import SuccessorWaitStopped, wait_for_successor
 from reign_cli.gateway_session_store import GatewaySessionStore
 from tests.reign_cli.test_cli_owner_restart_wait import _host, _snapshot
@@ -86,12 +86,11 @@ def test_ctrl_c_during_an_in_flight_attempt_opens_nothing(owner):
     from reign_cli.cli_init_mixin import CLIInitMixin
     store, client = owner
     host = _host(store)
-    host._gateway_command_wait = None
 
     never = asyncio.Event()  # the successor never answers this attempt
 
     async def hung_successor():
-        host._gateway_command_wait.set()  # the user presses Ctrl+C while the successor is silent
+        assert stop_newest_wait(host)  # the user presses Ctrl+C while the successor is silent
         await never.wait()
     client.on_create = hung_successor
     with pytest.raises(SuccessorWaitStopped):

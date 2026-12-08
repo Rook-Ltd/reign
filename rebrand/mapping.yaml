@@ -29,6 +29,7 @@ exclude_files:            # never touched by content replace
   - uv.lock
   - flake.lock
   - "tools/wakewords/**"  # deleted below
+  - "speech/wake_word/wakewords/**"  # deleted below (tools/wakewords moved here in v0.23.6)
   - ".git/**"
 
 rename_exclude:           # never MOVED. Everything else in exclude_files still moves with
@@ -54,6 +55,7 @@ delete:
   - website/i18n/zh-Hans            # decision D3
   - "apps/desktop/'"                # upstream junk: tracked /var/folders mutex paths
   - tools/wakewords                 # decision D2: hey_hermes models dropped
+  - speech/wake_word/wakewords      # decision D2, at its v0.23.6 path
   - hermes_agent.egg-info           # stale build metadata tracked upstream
   - MagicMock                       # test pollution if it ever lands upstream
   - apps/desktop/packaging/nous-dmg-2b.tiff  # Nous DMG art, 1.2 MB (over the blob limit); macOS DMG uses the plain background
@@ -260,6 +262,68 @@ post_replace:
         with: 'requires_reign:'
       - regex: '(?s)\A(\s*\{.*?)"requires_hermes"(?=\s*:)'
         with: '\1"requires_reign"'
+  - files:                # "Hermes Agent.exe" renames to Reign.exe but its percent-encoded part to Reign%20Agent.exe
+      - "tests/scripts/test_release_artifacts.py"
+    replace:
+      - plain: 'Reign.exe"/></Applications></Package>'
+        with: 'Reign Agent.exe"/></Applications></Package>'
+      - plain: 'Reign.exe" and holds it as app/Reign%20Agent.exe.'
+        with: 'Reign Agent.exe" and holds it as app/Reign%20Agent.exe.'
+  - files:                # the builder script's image is renamed; the asserted image name is not
+      - "tests/scripts/test_termux_build_driver.py"
+    replace:
+      - plain: 'calls[0].startswith("manifest inspect ghcr.io/nousresearch/hermes-termux-builder:")'
+        with: 'calls[0].startswith("manifest inspect ghcr.io/nousresearch/reign-termux-builder:")'
+  - files:                # Blacksmith runners map to GitHub-hosted ones (see the runner rules above)
+      - "tests/ci/test_linux_desktop_builds.py"
+    replace:
+      - plain: 'assert "blacksmith-4vcpu-ubuntu-2404-arm" in linux_job["runs-on"]'
+        with: 'assert "ubuntu-24.04-arm" in linux_job["runs-on"]'
+      - plain: 'assert "blacksmith-4vcpu-ubuntu-2404" in linux_job["runs-on"]'
+        with: 'assert "ubuntu-latest" in linux_job["runs-on"]'
+  - files:                # scripts/bundles names the payload dir reign/ (hermes-agent collapses); the test's paths follow
+      - "tests/scripts/test_bundle_native.py"
+    replace:
+      - plain: 'out / "reign-agent"'
+        with: 'out / "reign"'
+  - files:                # URLs are not renamed (client base_url stays hermes.example), so the gate's bound host must match it
+      - "tests/reign_cli/test_web_backend_migration_routes.py"
+    replace:
+      - plain: 'for key, value in (("bound_host", "reign.example"),'
+        with: 'for key, value in (("bound_host", "hermes.example"),'
+  - files:                # the apt pool directory is the package's first letter: reign -> r/
+      - "tests/scripts/test_canary_apt_retention.py"
+    replace:
+      - plain: 'assert live_pool == {f"{ROOT}pool/{OLD}/h/{filename}"}'
+        with: 'assert live_pool == {f"{ROOT}pool/{OLD}/r/{filename}"}'
+  - files:                # the repo slug stays NousResearch (OFFICIAL_REPOSITORY), the asserted link is renamed
+      - "tests/scripts/test_commit_release_pipeline.py"
+    replace:
+      - plain: 'COMMIT_TAG, {}, PUBLIC_BASE, repo="NousResearch/hermes-agent",\n        commit=COMMIT, bundle_env=bundle_env'
+        with: 'COMMIT_TAG, {}, PUBLIC_BASE, repo="rook-ltd/reign",\n        commit=COMMIT, bundle_env=bundle_env'
+  - files:                # URLs are not renamed, but this one names the Reign-built AppImage
+      - "apps/desktop/electron/updater/appimage.test.ts"
+    replace:
+      - plain: "/releases/linux/canary/Hermes-0.99.1-linux-arm64.AppImage'"
+        with: "/releases/linux/canary/Reign-0.99.1-linux-arm64.AppImage'"
+  - files:                # the external community plugin keeps its upstream name (catalog entry and install dir)
+      - "reign_cli/left_core_migration/platform_use.py"
+      - "reign_cli/catalog_platforms.py"
+      - "tests/reign_cli/test_left_core_feishu.py"
+      - "tests/reign_cli/test_platform_plugin_install_race.py"
+    replace:
+      - plain: "reign-tag"
+        with: "hermes-tag"
+  - files:                # sorted() order changes once hermes-security becomes reign-security
+      - "tests/reign_cli/test_default_plugins_ensure.py"
+    replace:
+      - plain: 'assert sorted(name for _, name in calls) == ["reign-security", "langfuse"]'
+        with: 'assert sorted(name for _, name in calls) == ["langfuse", "reign-security"]'
+  - files:                # Reign ships Rook icons (rebrand/place_images.py); upstream's generator renders the Nous art
+      - ".github/workflows/repo-guards.yml"
+    replace:
+      - plain: "      - name: Regenerate every icon target, verify structure, diff against committed\n        if: ${{ !cancelled() && steps.setup-pm.outcome == 'success' }}\n"
+        with: "      # Reign ships Rook icons (rebrand/place_images.py), not generate-icons output from the\n      # nous-girl art, so this diff would always fail here.\n      - name: Regenerate every icon target, verify structure, diff against committed\n        if: false\n"
   - files:                # Native bundle builders need upstream's private macOS runner; keep Rook builds manual
       - ".github/workflows/pm-bundle.yml"
     replace:
@@ -287,6 +351,11 @@ post_replace:
         with: ''
       - plain: "    from agent import skill_utils\n    skill_utils._ENV_DETECT_CACHE"
         with: "    from agent import skill_utils\n    # Pin skill selection without making native extensions believe they run on another OS.\n    skill_utils.skill_matches_platform_list = partial(skill_utils.skill_matches_platform_list, host_platform=\"linux\")\n    skill_utils._ENV_DETECT_CACHE"
+      # v0.23.6+: upstream puts workspace-detection pinning after the probe line, and scrubs path tails POSIX.
+      - plain: "    env_probe.get_environment_probe_line = lambda **_k: \"\"  # type: ignore[assignment]\n    # Workspace detection"
+        with: "    env_probe.get_environment_probe_line = lambda **_k: \"\"  # type: ignore[assignment]\n    # Render the canonical Linux schema without changing native host facts.\n    from tools import file_tools\n    schema = file_tools.SEARCH_FILES_SCHEMA\n    schema[\"description\"] = schema[\"description\"].replace(file_tools._MACOS_SEARCH_NOTE, \"\")\n    # Workspace detection"
+      - plain: "        text = text.replace(raw, token)\n    # A scrubbed path's tail"
+        with: "        text = text.replace(raw, token)\n    text = re.sub(r\"(?m)^Host: .+$\", \"Host: <HOST_OS>\", text)\n    # A scrubbed path's tail"
       - plain: "    env_probe.get_environment_probe_line = lambda **_k: \"\"  # type: ignore[assignment]\n\n\nclass _ImportFailures"
         with: "    env_probe.get_environment_probe_line = lambda **_k: \"\"  # type: ignore[assignment]\n    # Render the canonical Linux schema without changing native host facts.\n    from tools import file_tools\n    schema = file_tools.SEARCH_FILES_SCHEMA\n    schema[\"description\"] = schema[\"description\"].replace(file_tools._MACOS_SEARCH_NOTE, \"\")\n\n\nclass _ImportFailures"
   - files:
@@ -555,6 +624,13 @@ post_replace:
       with: "// The Rook imagemark, masked so it renders in the theme's foreground.\nconst ROOK_MARK_MASK = `url(${import.meta.env.BASE_URL}rook-mark-outline.svg) center / contain no-repeat`\nconst ROOK_MARK_STYLE = { mask: ROOK_MARK_MASK, WebkitMask: ROOK_MARK_MASK }\n"
     - plain: '<Wordmark className="mb-1" text={WORDMARK} />'
       with: "<span\n          aria-label=\"Reign\"\n          className=\"mx-auto mb-6 block size-28 bg-foreground/20 sm:size-36\"\n          role=\"img\"\n          style={ROOK_MARK_STYLE}\n        />"
+    # v0.23.6+: upstream titles the empty chat with its wing mark instead of the wordmark.
+    - plain: "import { Wing } from './wing'\n"
+      with: ""
+    - plain: "  return copies[Math.abs(seed) % copies.length] || FALLBACK_COPY[0]\n}\n\nfunction resolveCopy("
+      with: "  return copies[Math.abs(seed) % copies.length] || FALLBACK_COPY[0]\n}\n\n// The Rook imagemark, masked so it renders in the theme's foreground.\nconst ROOK_MARK_MASK = `url(${import.meta.env.BASE_URL}rook-mark-outline.svg) center / contain no-repeat`\nconst ROOK_MARK_STYLE = { mask: ROOK_MARK_MASK, WebkitMask: ROOK_MARK_MASK }\n\nfunction resolveCopy("
+    - plain: '<Wing className="mb-3" />'
+      with: "<span\n          aria-label=\"Reign\"\n          className=\"mx-auto mb-6 block size-28 bg-foreground/20 sm:size-36\"\n          role=\"img\"\n          style={ROOK_MARK_STYLE}\n        />"
   # Desktop bot chat empty state: the same quiet Rook mark as the home screen, with the
   # bot's name under it, instead of the bot face over giant name lettering.
   - files:
@@ -659,6 +735,7 @@ post_replace:
       with: Switch back to **Rook**
   - files:
     - tools/wake_word.py
+    - speech/wake_word/listener.py
     - reign_cli/config_defaults.py
     - cli-config.yaml.example
     replace:
@@ -673,11 +750,13 @@ post_replace:
   # needs no model and detects the typed phrase, so `auto` keeps working out of the box.
   - files:
     - tools/wake_word.py
+    - speech/wake_word/listener.py
     replace:
     - plain: '_PROVIDER_PREFERENCE = ("openwakeword", "sherpa", "porcupine")'
       with: '_PROVIDER_PREFERENCE = ("sherpa", "openwakeword", "porcupine")'
   - files:
     - tests/tools/test_wake_word.py
+    - tests/speech/test_wake_word.py
     replace:
     - regex: '(\("(?:win32|darwin|linux)", "(?:AMD64|arm64|x86_64|aarch64)", )"openwakeword"\)'
       with: '\1"sherpa")'
@@ -692,6 +771,7 @@ post_replace:
       with: "The default phrase is **\"hey reign\"**, detected by sherpa with no trained model. Reign\nships no openWakeWord model.\n"
   - files:
     - tests/tools/test_wake_word.py
+    - tests/speech/test_wake_word.py
     replace:
     - plain: assert ww._provider({}) == "openwakeword"
       with: 'assert ww._provider({}) == "sherpa"'
@@ -797,6 +877,7 @@ post_replace:
 
   - files:
       - "tests/tools/test_wake_word.py"
+      - "tests/speech/test_wake_word.py"
     replace:
       - regex: '(?m)(?<=\n\n)def test_bundled_hey_reign_model_ships_on_disk'   # blank line before = not yet decorated
         with:  '@pytest.mark.skip(reason="Reign ships no bundled wake-word model")\ndef test_bundled_hey_reign_model_ships_on_disk'
@@ -1209,9 +1290,11 @@ overlay_exclude:
   - "agent/display.py"
   - "reign_cli/skin_engine.py"
   - "tools/wake_word.py"
+  - "speech/wake_word/listener.py"
   - "reign_cli/config_defaults.py"
   - "cli-config.yaml.example"
   - "tests/tools/test_wake_word.py"
+  - "tests/speech/test_wake_word.py"
   - "website/src/css/custom.css"
   - "website/src/pages/skills/styles.module.css"
   - "website/docs/index.mdx"
