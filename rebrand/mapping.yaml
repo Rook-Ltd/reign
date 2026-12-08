@@ -285,6 +285,15 @@ post_replace:
     replace:
       - plain: "Text('reign.local')"
         with: "Text('hermes.local')"
+  - files:                # Reign's fallback skin is rook (see the skin_engine rule)
+      - "tests/gateway/test_session_hello.py"
+    replace:
+      - plain: 'assert server._skin_sig()[0] == "default"'
+        with: 'assert server._skin_sig()[0] == "rook"'
+      - plain: "skin, etag = server.resolve_skin_with_etag()\n    assert skin[\"name\"] == \"default\""
+        with: "skin, etag = server.resolve_skin_with_etag()\n    assert skin[\"name\"] == \"rook\""
+      - plain: 'assert ready["skin"]["name"] == "default"'
+        with: 'assert ready["skin"]["name"] == "rook"'
   - files:                # the code's param is renamed (reign_sign_in); the test's example URLs are not
       - "apps/desktop/src/lib/visitor-access.test.ts"
     replace:
