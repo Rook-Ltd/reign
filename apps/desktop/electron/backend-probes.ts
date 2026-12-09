@@ -104,7 +104,7 @@ async function execProbe(
 
 /** Probe the checkout at cwd with the same dependency activation as launch. */
 async function canImportReignCli(
-  pythonPath: string,
+  pythonPath: string | null | undefined,
   opts: { env?: NodeJS.ProcessEnv; cwd?: string } = {}
 ): Promise<boolean> {
   if (!pythonPath) {
@@ -163,7 +163,7 @@ function shouldTrustReignOverride(reignOverride?: string) {
   return typeof reignOverride === 'string' && reignOverride.trim().length > 0
 }
 
-async function verifyReignCli(reignCommand: string, opts?: { shell?: boolean }) {
+async function verifyReignCli(reignCommand: string | null | undefined, opts?: { shell?: boolean }) {
   if (!reignCommand) {
     return false
   }

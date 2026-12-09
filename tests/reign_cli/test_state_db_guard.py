@@ -92,7 +92,6 @@ class TestPreUpdateBackupIntegrityGuard:
     @pytest.fixture()
     def reign_home(self, tmp_path, monkeypatch):
         from pathlib import Path
-        import sys
 
         root = tmp_path / ".reign"
         root.mkdir()
@@ -104,9 +103,6 @@ class TestPreUpdateBackupIntegrityGuard:
         conn.close()
         monkeypatch.setenv("REIGN_HOME", str(root))
         monkeypatch.setattr(Path, "home", lambda: tmp_path)
-        for mod in list(sys.modules.keys()):
-            if mod.startswith("reign_cli.config") or mod == "reign_constants":
-                del sys.modules[mod]
         return root
 
     def test_healthy_db_stays_quiet(self, reign_home, capsys):

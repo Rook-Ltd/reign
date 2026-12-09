@@ -6,12 +6,14 @@ import type {
   AudioTranscriptionResponse,
   AudioTtsLeaseResponse,
   BackendUpdateCheckResponse,
+  CancelUpdateResponse,
   CuratorStatusResponse,
   DebugShareResponse,
   ElevenLabsVoicesResponse,
   MemoryProviderConfig,
   MemoryProviderOAuthStatus,
-  MemoryStatusResponse
+  MemoryStatusResponse,
+  UpdateActiveWorkResponse
 } from '@/types/reign'
 
 import {
@@ -57,9 +59,9 @@ export function audioTranscribeRequestTimeoutMs(dataUrl: string): number {
 }
 
 // surface=declared serves the curated desktop schema; the dashboard consumes the raw plugin schema.
-export function getMemoryProviderConfig(provider: string, profile?: null | string): Promise<MemoryProviderConfig> {
+export function getMemoryProviderConfig(provider: string, profile?: ProfileScope): Promise<MemoryProviderConfig> {
   return reignApi<MemoryProviderConfig>({
-    ...profileScoped(profile),
+    ...capabilityScoped(profile),
     path: `/api/memory/providers/${encodeURIComponent(provider)}/config?surface=declared`
   })
 }
@@ -67,10 +69,10 @@ export function getMemoryProviderConfig(provider: string, profile?: null | strin
 export function saveMemoryProviderConfig(
   provider: string,
   values: Record<string, string>,
-  profile?: null | string
+  profile?: ProfileScope
 ): Promise<{ ok: boolean }> {
   return reignApi<{ ok: boolean }>({
-    ...profileScoped(profile),
+    ...capabilityScoped(profile),
     path: `/api/memory/providers/${encodeURIComponent(provider)}/config?surface=declared`,
     method: 'PUT',
     body: { values }
@@ -79,12 +81,9 @@ export function saveMemoryProviderConfig(
 
 // Memory-provider OAuth connect (provider-keyed; 404s for providers without an
 // OAuth flow). Profile-scoped: the grant lands in the active profile's config.
-export function startMemoryProviderOAuth(
-  provider: string,
-  profile?: null | string
-): Promise<MemoryProviderOAuthStatus> {
+export function startMemoryProviderOAuth(provider: string, profile?: ProfileScope): Promise<MemoryProviderOAuthStatus> {
   return reignApi<MemoryProviderOAuthStatus>({
-    ...profileScoped(profile),
+    ...capabilityScoped(profile),
     path: `/api/memory/providers/${encodeURIComponent(provider)}/oauth/start`,
     method: 'POST'
   })
@@ -92,10 +91,10 @@ export function startMemoryProviderOAuth(
 
 export function getMemoryProviderOAuthStatus(
   provider: string,
-  profile?: null | string
+  profile?: ProfileScope
 ): Promise<MemoryProviderOAuthStatus> {
   return reignApi<MemoryProviderOAuthStatus>({
-    ...profileScoped(profile),
+    ...capabilityScoped(profile),
     path: `/api/memory/providers/${encodeURIComponent(provider)}/oauth/status`
   })
 }
@@ -104,9 +103,9 @@ export function getMemoryProviderOAuthStatus(
 // Memory data + curator (parity with `reign memory` / `reign curator`).
 // ---------------------------------------------------------------------------
 
-export function getMemoryStatus(profile?: null | string): Promise<MemoryStatusResponse> {
+export function getMemoryStatus(profile?: ProfileScope): Promise<MemoryStatusResponse> {
   return reignApi<MemoryStatusResponse>({
-    ...profileScoped(profile),
+    ...capabilityScoped(profile),
     path: '/api/memory'
   })
 }
@@ -145,36 +144,97 @@ export function runCurator(): Promise<ActionResponse> {
   })
 }
 
-export function restartGateway(profile?: null | string): Promise<ActionResponse> {
+export function restartGateway(profile?: ProfileScope): Promise<ActionResponse> {
   return reignApi<ActionResponse>({
-    ...profileScoped(profile),
+    ...capabilityScoped(profile),
     path: '/api/gateway/restart',
     method: 'POST'
   })
 }
 
-export function updateReign(): Promise<ActionResponse> {
-  return reignApi<ActionResponse>({
-    ...profileScoped(),
+export function updateReign(options?: {
+  force?: boolean
+  escalate?: boolean
+  actionId?: string
+  owner?: ResolvedOwner
+}): Promise<ActionResponse> {
+  const body: Record<string, unknown> = {}
+
+  if (options?.force) {
+    body.force = true
+  }
+
+  if (options?.escalate) {
+    body.escalate = true
+  }
+
+  if (options?.actionId) {
+    body.action_id = options.actionId
+  }
+
+  const request = {
     path: '/api/reign/update',
-    method: 'POST'
-  })
+    method: 'POST' as const,
+    ...(Object.keys(body).length > 0 ? { body } : {})
+  }
+
+  return options?.owner
+    ? reignApiAs<ActionResponse>(options.owner, request)
+    : reignApi<ActionResponse>({ ...profileScoped(), ...request })
+}
+
+export function getUpdateActiveWork(owner?: ResolvedOwner): Promise<UpdateActiveWorkResponse> {
+  const request = { path: '/api/reign/update/active-work' }
+
+  return owner
+    ? reignApiAs<UpdateActiveWorkResponse>(owner, request)
+    : reignApi<UpdateActiveWorkResponse>({ ...profileScoped(), ...request })
+}
+
+export function cancelReignUpdate(
+  options?: { owner?: ResolvedOwner; actionId?: string }
+): Promise<CancelUpdateResponse> {
+  const owner = options?.owner
+  const actionId = options?.actionId
+  const request = {
+    path: '/api/reign/update/cancel',
+    method: 'POST' as const,
+    ...(actionId ? { body: { action_id: actionId } } : {})
+  }
+
+  return owner
+    ? reignApiAs<CancelUpdateResponse>(owner, request)
+    : reignApi<CancelUpdateResponse>({ ...profileScoped(), ...request })
 }
 
 /** Query the connected backend's own update state. In remote mode this is the
  *  authoritative source for the backend's behind-count + "what's changed",
  *  distinct from the Electron client clone's git state. */
-export function checkReignUpdate(force = false): Promise<BackendUpdateCheckResponse> {
-  return reignApi<BackendUpdateCheckResponse>({
-    ...profileScoped(),
-    path: `/api/reign/update/check${force ? '?force=true' : ''}`
-  })
+export function checkReignUpdate(force = false, owner?: ResolvedOwner): Promise<BackendUpdateCheckResponse> {
+  const request = { path: `/api/reign/update/check${force ? '?force=true' : ''}` }
+
+  return owner
+    ? reignApiAs<BackendUpdateCheckResponse>(owner, request)
+    : reignApi<BackendUpdateCheckResponse>({ ...profileScoped(), ...request })
 }
 
-export function getActionStatus(name: string, lines = 200, profile?: ProfileScope): Promise<ActionStatusResponse> {
+export function getActionStatus(
+  name: string,
+  lines = 200,
+  profile?: ProfileScope,
+  owner?: ResolvedOwner,
+  actionId?: string
+): Promise<ActionStatusResponse> {
+  const actionQuery = actionId ? `&action_id=${encodeURIComponent(actionId)}` : ''
+  const path = `/api/actions/${encodeURIComponent(name)}/status?lines=${Math.max(1, lines)}${actionQuery}`
+
+  if (owner) {
+    return reignApiAs<ActionStatusResponse>(owner, { path })
+  }
+
   return window.reignDesktop.api<ActionStatusResponse>({
     ...capabilityScoped(profile),
-    path: `/api/actions/${encodeURIComponent(name)}/status?lines=${Math.max(1, lines)}`
+    path
   })
 }
 
@@ -261,10 +321,10 @@ export function setSttLease(lease: string, active: boolean, owner: ResolvedOwner
   })
 }
 
-export function getElevenLabsVoices(profile?: null | string): Promise<ElevenLabsVoicesResponse> {
+export function getElevenLabsVoices(profile?: ProfileScope): Promise<ElevenLabsVoicesResponse> {
   return reignApi<ElevenLabsVoicesResponse>({
     path: '/api/audio/elevenlabs/voices',
-    ...profileScoped(profile)
+    ...capabilityScoped(profile)
   })
 }
 

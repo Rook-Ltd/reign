@@ -21,10 +21,3 @@ _PROBE = (
 def test_processes_import_runs_no_other_local_runtime_module():
     out = subprocess.run([sys.executable, "-c", _PROBE], capture_output=True, text=True, check=True).stdout
     assert out.split() == ["reign_cli.local_runtime.processes"]
-
-
-def test_package_exports_still_resolve():
-    from reign_cli import local_runtime
-    from reign_cli.local_runtime.hardware import probe_budget
-
-    assert local_runtime.probe_budget is probe_budget

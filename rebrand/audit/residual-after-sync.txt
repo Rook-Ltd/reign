@@ -6,7 +6,7 @@
    website/static/img/nous-logo-dark.png
 
 README.md
-   246: Reign is built on [Hermes Agent](https://github.com/NousResearch/hermes-agent) by Nous Research, released under the MIT license. See [NOTICE](NOTICE) for detail
+   247: Reign is built on [Hermes Agent](https://github.com/NousResearch/hermes-agent) by Nous Research, released under the MIT license. See [NOTICE](NOTICE) for detail
 
 apps/desktop/scripts/local-pack-publish.test.mjs
    36: assert.equal(repositoryInfo.project, 'hermes-agent')
@@ -14,9 +14,6 @@ apps/desktop/scripts/local-pack-publish.test.mjs
 
 apps/desktop/src/components/ui/decode-text.tsx
    11: *    (matches the nousnet-web download-button decode effect).
-
-locales/ko.yaml
-   3738: t184: "reign mcp는 Nous가 승인한 MCP를 키 한 번으로 설치할 수 있는 대화형 선택기를 열어요."
 
 optional-skills/creative/pretext/templates/donut-orbit.html
    6: <title>NOUS · pretext</title>
@@ -34,8 +31,18 @@ reign_cli/__init__.py
    22: if not any(getattr(finder, "__qualname__", "") == "_HermesPluginNames" for finder in sys.meta_path):
    23: sys.meta_path.insert(0, _HermesPluginNames)
 
+reign_cli/catalog_platforms.py
+   81: credentials are served (``hermes-tag`` overrides Feishu with the same ``FEISHU_*``), so naming it would
+
+reign_cli/left_core_migration/platform_use.py
+   270: """The community ``hermes-tag`` plugin overrides Feishu by importing core's bundled adapter, gone here."""
+   271: if not plugin_present("hermes-tag", home):
+   273: return ("The community 'hermes-tag' plugin in this profile extends the Feishu adapter Reign core no longer "
+   275: "same FEISHU_* settings. Update hermes-tag once it supports the feishu plugin, or remove it "
+   276: "(`reign plugins remove hermes-tag`).")
+
 reign_cli/plugin_validate.py
-   212: # stdlib-only compat finder (old module names keep resolving), the import-safe Hermes
+   216: # stdlib-only compat finder (old module names keep resolving), the import-safe Hermes
 
 scripts/contributor_audit.py
    51: re.compile(r"^nousbot(-eng)?$", re.IGNORECASE),
@@ -49,9 +56,9 @@ tests/agent/test_anthropic_preserved_thinking_replay.py
    206: "route:nous": ("claude-opus-4-6", NOUS, 1),
 
 tests/agent/test_credential_pool_profile_oauth_fork.py
-   171: pdir = _profile(fleet, "nousstrip")
-   191: kid = _profile(fleet, "nousfork")
-   202: akid = _profile(fleet, "nousakid")
+   173: pdir = _profile(fleet, "nousstrip")
+   193: kid = _profile(fleet, "nousfork")
+   204: akid = _profile(fleet, "nousakid")
 
 tests/agent/test_skill_utils.py
    431: "  hermes:\n"
@@ -74,7 +81,7 @@ tests/rebrand/test_external_catalog_identity.py
    ... 1 more
 
 tests/reign_cli/test_curator_status.py
-   48: "  hermes:\n"
+   46: "  hermes:\n"
 
 tests/reign_cli/test_debug.py
    1036: @pytest.mark.parametrize("cmd", ["/debug", "/debug nous", "/debug NOUS please",
@@ -91,6 +98,32 @@ tests/reign_cli/test_import_keep_host.py
    146: "nous": {"access_token": "SRC-NOUS-P"}, "anthropic": {"access_token": "SRC-ANT-P"}}}))
    ... 4 more
 
+tests/reign_cli/test_left_core_feishu.py
+   224: """The real catalog's ``hermes-tag`` requires ``FEISHU_APP_ID``/``FEISHU_APP_SECRET``. Those credentials are
+   225: Feishu's: a home whose feishu plugin is not there yet is not told 'hermes-tag' is missing (the left-core
+   227: that turned Feishu off under any of its names (hermes-tag extends the Feishu adapter, so it is no substitute)."""
+   233: assert "hermes-tag" in {entry.name for entry in catalog.load_catalog()}
+   234: assert "hermes-tag" not in {entry.name for entry in catalog_platforms.pending_entries(home)}
+   239: """``hermes-tag`` overrides Feishu by importing core's bundled adapter. Its home hears where Feishu went
+   243: (home / "plugins" / "hermes-tag").mkdir(parents=True)
+   254: told = [line for line in said if "'hermes-tag'" in line]
+   ... 1 more
+
+tests/reign_cli/test_linear_issue_preview.py
+   828: lp.get_issue_preview("NOUS", "HADESK-455")
+
+tests/reign_cli/test_platform_plugin_install_race.py
+   253: """The real catalog's community ``hermes-tag`` requires ``FEISHU_APP_ID``/``FEISHU_APP_SECRET``, which the
+   255: user is not told on every start that 'hermes-tag' is missing. A platform nothing serves still is."""
+   267: assert {"hermes-tag", "fluxer-platform"} <= names  # the real in-tree catalog file
+   271: assert "hermes-tag" not in pending
+
+tests/reign_cli/test_serve_cutover_diagnostics.py
+   44: monkeypatch.setenv("REIGN_HOSTING", " Nous_Cloud ")
+
+tests/reign_cli/test_web_backend_migration_routes.py
+   411: for key, value in (("bound_host", "hermes.example"), ("bound_port", 443), ("auth_required", True)):
+
 tests/scripts/test_release_r2.py
    134: ('PUT', '/hermes-releases/HermesBundled-0.28.0-win-x64.msix', {},
    137: ('GET', '/hermes-releases', {'list-type': '2', 'prefix': 'HermesBundled-0.28.0-', 'max-keys': '1000'},
@@ -104,6 +137,6 @@ web/src/index.css
    156: /* Nousnet's reign layout bumps `small` and `code` to readable
 
 website/docusaurus.config.ts
-   238: copyright: `Reign by Rook · Built on Hermes Agent (MIT) · ${new Date().getFullYear()}`,
+   246: copyright: `Reign by Rook · Built on Hermes Agent (MIT) · ${new Date().getFullYear()}`,
 
-residual: 64 lines in 23 files
+residual: 85 lines in 29 files

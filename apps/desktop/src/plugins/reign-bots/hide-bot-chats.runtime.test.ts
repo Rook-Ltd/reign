@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type * as ReignSdk from '@reign/plugin-sdk'
 import { atom } from 'nanostores'
 import { afterEach, describe, expect, it, vi } from 'vitest'

@@ -26,8 +26,6 @@ CORRUPT_PNG = base64.b64decode(
 
 def _reload(monkeypatch, reign_home: Path):
     monkeypatch.setenv("REIGN_HOME", str(reign_home))
-    import reign_constants
-    importlib.reload(reign_constants)
     import tools.image_source as isrc
     importlib.reload(isrc)
     return isrc

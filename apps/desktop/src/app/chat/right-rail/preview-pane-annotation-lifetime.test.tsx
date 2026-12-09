@@ -23,13 +23,11 @@ async function setup() {
   let token = 0
   let waits = 0
   const capture = vi.fn(() => captured.promise)
-
   const rendered = render(
     <PreviewPane
       target={{ kind: 'url', label: 'Preview', source: 'https://example.com', url: 'https://example.com' }}
     />
   )
-
   const webview = rendered.container.querySelector('webview')!
   Object.assign(webview, {
     getWebContentsId: () => 42,
@@ -152,7 +150,7 @@ describe('annotation document lifetime', () => {
         if (kind === 'document-commit') {
           fixture.webview.dispatchEvent(Object.assign(new Event('did-navigate'), { url: 'https://example.com/next' }))
         } else if (kind === 'stop') {
-          fireEvent.click(fixture.rendered.getByRole('button', { name: 'Stop annotating' }))
+          fireEvent.click(fixture.rendered.getAllByRole('button', { name: 'Stop annotating' })[0])
         } else if (kind === 'conversation-change') {
           $selectedStoredSessionId.set('another-conversation')
         } else {
@@ -173,7 +171,7 @@ describe('annotation document lifetime', () => {
     const finishInstall = delayed === 'install' ? fixture.holdNextScript() : undefined
     fireEvent.click(fixture.rendered.getByRole('button', { name: 'Annotate' }))
     const finishCleanup = delayed === 'cleanup' ? fixture.holdNextScript() : undefined
-    fireEvent.click(fixture.rendered.getByRole('button', { name: 'Stop annotating' }))
+    fireEvent.click(fixture.rendered.getAllByRole('button', { name: 'Stop annotating' })[0])
     fireEvent.click(fixture.rendered.getByRole('button', { name: 'Annotate' }))
     await finishInstall?.()
     await finishCleanup?.()

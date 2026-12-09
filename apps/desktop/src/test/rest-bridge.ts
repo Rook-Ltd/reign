@@ -6,7 +6,7 @@ import type { ReignApiRequest } from '@/global'
 export function installRestBridge(answer: (request: ReignApiRequest) => object) {
   const api = vi.fn(async (request: ReignApiRequest) => answer(request))
 
-  Object.defineProperty(window, 'reignDesktop', { configurable: true, value: { api } })
+  Object.defineProperty(window, 'reignDesktop', { configurable: true, value: { api }, writable: true })
 
   return api
 }

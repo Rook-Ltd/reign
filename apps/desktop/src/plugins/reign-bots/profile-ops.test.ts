@@ -96,11 +96,11 @@ describe('duplicating a bot', () => {
     })
 
     const configure = calls.filter(call => call.method === 'profiles.configure').at(-1)
-    const uiMeta = (configure?.params.ui_meta as Record<string, Record<string, unknown>>)['reign-bots']
+    const uiMeta = (configure?.params.ui_meta as Record<string, Record<string, unknown>> | undefined)?.['reign-bots']
 
-    expect(uiMeta.title).toBe('Researcher (copy)')
-    expect(uiMeta.chat).toBeUndefined()
-    expect(uiMeta.created).toBeUndefined()
+    expect(uiMeta?.title).toBe('Researcher (copy)')
+    expect(uiMeta?.chat).toBeUndefined()
+    expect(uiMeta?.created).toBeUndefined()
   })
 
   it('duplicates the look of a bot that never had a pointer', async () => {

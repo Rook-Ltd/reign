@@ -8,7 +8,7 @@ const config: Config = {
   tagline: 'In Your Corner',
   favicon: 'img/favicon.ico',
 
-  url: 'https://hermes-agent.nousresearch.com',
+  url: 'https://hermesagent.com',
   baseUrl: '/docs/',
 
   organizationName: 'NousResearch',
@@ -180,17 +180,17 @@ const config: Config = {
           label: 'Docs',
         },
         {
-          href: 'https://hermes-agent.nousresearch.com/marketplace',
+          href: 'https://hermesagent.com/marketplace',
           label: 'Marketplace',
           position: 'left',
         },
         {
-          href: 'https://hermes-agent.nousresearch.com/',
+          href: 'https://hermesagent.com/',
           label: 'Download',
           position: 'left',
         },
         {
-          href: 'https://hermes-agent.nousresearch.com',
+          href: 'https://hermesagent.com',
           label: 'Home',
           position: 'right',
         },
@@ -229,8 +229,8 @@ const config: Config = {
         {
           title: 'More',
           items: [
-            { label: 'Desktop Download', href: 'https://hermes-agent.nousresearch.com/' },
-            { label: 'Compare Reign', href: 'https://hermes-agent.nousresearch.com/compare' },
+            { label: 'Desktop Download', href: 'https://hermesagent.com/' },
+            { label: 'Compare Reign', href: 'https://hermesagent.com/compare' },
             { label: 'GitHub', href: 'https://github.com/NousResearch/hermes-agent' },
           ],
         },

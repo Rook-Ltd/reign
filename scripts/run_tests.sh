@@ -353,6 +353,7 @@ _pf86="$(awk 'BEGIN { for (name in ENVIRON) if (tolower(name) == "programfiles(x
 TEST_ENV=()
 for _test_var in REIGN_TEST_IMAGE REIGN_TEST_WORKERS REIGN_TEST_PATHS \
   REIGN_TEST_FILE_TIMEOUT REIGN_TEST_FILE_RETRIES REIGN_TEST_SLICE REIGN_TEST_FORKSERVER \
+  REIGN_TEST_POOLED REIGN_TEST_BATCH_SIZE REIGN_TEST_SHUFFLE REIGN_TEST_POOLED_STRICT \
   SSL_CERT_FILE SSL_CERT_DIR REIGN_GATEWAY_LOCK_DIR REIGN_E2E_REQUIRE_TUI CI GITHUB_ACTIONS \
   REIGN_E2E_WINDOWS_INSTALL REIGN_E2E_MACHINE_ROOT REIGN_E2E_PROFILES_ROOT REIGN_E2E_ARTIFACTS \
   REIGN_E2E_STRICT_ACCEPTANCE REIGN_E2E_UPGRADE_BASE REIGN_E2E_N1_REF \
@@ -378,9 +379,12 @@ cd "$REPO_ROOT"
 # Each test file runs in its own subprocess via run_tests_parallel.py.
 # Pre-building the bytecode cache once here (instead of each subprocess
 # compiling on first import) avoids redundant work across ~2000 processes.
-# Uses git to list tracked .py files (skips venv, node_modules, etc).
+# Uses git to list tracked .py files (skips venv, node_modules, etc); which
+# ones and why a pool reading stdin: scripts/run_tests/precompile.py.
+# A failure only costs speed (children compile on import), so it warns.
 echo "▶ pre-compiling bytecode cache"
-"$PYTHON" -m compileall -q -j 0 -- $(git ls-files '*.py') >/dev/null 2>&1 || true
+git ls-files -z '*.py' | "$PYTHON" scripts/run_tests/precompile.py \
+  || echo "⚠ pre-compiling failed (exit $?); each test process compiles on import instead" >&2
 
 echo "▶ launching test runner"
 exec env -i \

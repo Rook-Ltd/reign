@@ -243,6 +243,62 @@ check_allow:
 # fallback, official-repo detection, release links, user agents) at the Rook
 # distribution repo. Documentation links stay on upstream (decision 8).
 post_replace:
+  - files:                # the parsed URLs keep upstream's repo/workspace (URLs are not renamed); so must the expectations
+      - "apps/desktop/src/lib/github-pr-links.test.ts"
+      - "apps/desktop/src/components/assistant-ui/github-pr-link.test.tsx"
+      - "apps/desktop/src/components/assistant-ui/linear-issue-link.test.tsx"
+    replace:
+      - regex: "(?m)^(\\s+)repo: 'reign',$"
+        with: "\\1repo: 'hermes-agent',"
+  - files:
+      - "apps/desktop/src/lib/linear-issue-links.test.ts"
+    replace:
+      - plain: "workspace: 'reign'"
+        with: "workspace: 'hermes'"
+      - plain: "linear.app/Reign/issue/hadesk-455"
+        with: "linear.app/Hermes/issue/hadesk-455"
+      - plain: "{ identifier: 'hadesk-455', workspace: 'Reign' }"
+        with: "{ identifier: 'hadesk-455', workspace: 'Hermes' }"
+      - plain: "&workspace=reign'"
+        with: "&workspace=hermes'"
+  - files:                # the component links upstream's docs, whose anchor keeps the upstream name
+      - "apps/desktop/src/app/settings/web-access-settings.test.tsx"
+    replace:
+      - plain: "toContain('#one-owner-per-reign')"
+        with: "toContain('#one-owner-per-hermes')"
+  - files:
+      - "apps/desktop/src/components/assistant-ui/linear-issue-link.test.tsx"
+    replace:
+      - plain: "    workspace: 'reign',"
+        with: "    workspace: 'hermes',"
+      - plain: "&workspace=reign'"
+        with: "&workspace=hermes'"
+      - plain: ".linear-issue-card-context')?.textContent).toBe('reign')"
+        with: ".linear-issue-card-context')?.textContent).toBe('hermes')"
+  - files:                # the input URL keeps /hermes/api/...; so does the redacted output
+      - "apps/desktop/src/lib/browser-client-logs.test.ts"
+    replace:
+      - plain: "toContain('/reign/api/files/stream?[REDACTED]')"
+        with: "toContain('/hermes/api/files/stream?[REDACTED]')"
+  - files:                # the connection URL stays https://hermes.local
+      - "apps/desktop/src/app/chat/sidebar/simplified-gateway-header.test.tsx"
+    replace:
+      - plain: "Text('reign.local')"
+        with: "Text('hermes.local')"
+  - files:                # Reign's fallback skin is rook (see the skin_engine rule)
+      - "tests/gateway/test_session_hello.py"
+    replace:
+      - plain: 'assert server._skin_sig()[0] == "default"'
+        with: 'assert server._skin_sig()[0] == "rook"'
+      - plain: "skin, etag = server.resolve_skin_with_etag()\n    assert skin[\"name\"] == \"default\""
+        with: "skin, etag = server.resolve_skin_with_etag()\n    assert skin[\"name\"] == \"rook\""
+      - plain: 'assert ready["skin"]["name"] == "default"'
+        with: 'assert ready["skin"]["name"] == "rook"'
+  - files:                # the code's param is renamed (reign_sign_in); the test's example URLs are not
+      - "apps/desktop/src/lib/visitor-access.test.ts"
+    replace:
+      - plain: "hermes_sign_in="
+        with: "reign_sign_in="
   - files:
       - ".github/workflows/js-autofix.yml"
     replace:
@@ -579,6 +635,9 @@ post_replace:
       with: display.get("skin", "rook") if isinstance(display, dict) else "rook"
     - plain: skin_name.strip() else "default")
       with: skin_name.strip() else "rook")
+    # v1.0.0: the normalizer lost its wrapping paren.
+    - regex: '(?m)skin_name\.strip\(\) else "default"$'
+      with: 'skin_name.strip() else "rook"'
     - plain: return entry[0] if entry else "default"
       with: return entry[0] if entry else "rook"
     - plain: '"description": "Classic Reign — gold and kawaii"'
@@ -645,6 +704,11 @@ post_replace:
     - plain: "  const name = displayName(bot, meta)\n  const { color, image, shape } = botAppearance(bot.name, meta)\n  // Same rule the rows use: keep a real photo or pet, drop the SVG backfill so\n  // the math face can animate.\n  const photo = Boolean(image && !isBackfilledFacePng(image))\n"
       with: "  const name = displayName(bot, meta)\n"
     - plain: "      data-slot=\"bot_chat_empty\"\n      // The name reads as the title of the chat, so it — not the stack as a\n      // whole — is what should sit on the optical center line. Lifting the\n      // stack by half the face's block does exactly that: the face hangs above\n      // the line and the text lands on it, the same balance the splash strikes\n      // with nothing above its lettering.\n      style={{ transform: `translateY(-${FACE_BLOCK / 2}px)` }}\n    >\n      <div className=\"w-full min-w-0\">\n        <div className=\"flex justify-center\" style={{ marginBottom: FACE_GAP }}>\n          <BotFace\n            color={avatarColor(color, bot.name)}\n            image={photo ? image : null}\n            mood=\"idle\"\n            name={bot.name}\n            shape={shape}\n            size={FACE_SIZE}\n          />\n        </div>\n\n        <Wordmark className=\"mb-1\" text={name} width=\"calc(80% - 1rem)\" />\n"
+      with: "      data-slot=\"bot_chat_empty\"\n    >\n      <div className=\"w-full min-w-0\">\n        <span\n          aria-hidden=\"true\"\n          className=\"mx-auto mb-6 block size-28 bg-foreground/20 sm:size-36\"\n          style={ROOK_MARK_STYLE}\n        />\n\n        <h2 className=\"m-0 mb-1 truncate text-lg font-medium tracking-tight text-foreground/80\">{name}</h2>\n"
+    # v1.0.0: upstream renamed BotFace to BotBadge.
+    - plain: "import { host, useValue, Wordmark } from '@reign/plugin-sdk'\n\nimport { avatarColor, botAppearance, BotBadge } from './avatar'\nimport { isBackfilledFacePng } from './avatar-image'\n"
+      with: "import { host, useValue } from '@reign/plugin-sdk'\n\n"
+    - plain: "      data-slot=\"bot_chat_empty\"\n      // The name reads as the title of the chat, so it — not the stack as a\n      // whole — is what should sit on the optical center line. Lifting the\n      // stack by half the face's block does exactly that: the face hangs above\n      // the line and the text lands on it, the same balance the splash strikes\n      // with nothing above its lettering.\n      style={{ transform: `translateY(-${FACE_BLOCK / 2}px)` }}\n    >\n      <div className=\"w-full min-w-0\">\n        <div className=\"flex justify-center\" style={{ marginBottom: FACE_GAP }}>\n          <BotBadge\n            color={avatarColor(color, bot.name)}\n            image={photo ? image : null}\n            mood=\"idle\"\n            name={bot.name}\n            shape={shape}\n            size={FACE_SIZE}\n          />\n        </div>\n\n        <Wordmark className=\"mb-1\" text={name} width=\"calc(80% - 1rem)\" />\n"
       with: "      data-slot=\"bot_chat_empty\"\n    >\n      <div className=\"w-full min-w-0\">\n        <span\n          aria-hidden=\"true\"\n          className=\"mx-auto mb-6 block size-28 bg-foreground/20 sm:size-36\"\n          style={ROOK_MARK_STYLE}\n        />\n\n        <h2 className=\"m-0 mb-1 truncate text-lg font-medium tracking-tight text-foreground/80\">{name}</h2>\n"
   # Primary bot avatar: Rook green squircle instead of upstream violet.
   - files:
@@ -941,6 +1005,9 @@ post_replace:
         with:  'docker/build-push-action@bcafcacb16a39f128d818304e6c9c0c18556b85f # v7.1.0'
       - plain: "REIGN_TEST_WORKERS: 32\n"
         with:  "REIGN_TEST_WORKERS: \"\"\n"
+      # v1.0.0: six 16-core slices at 24 workers; hosted runners have 4 vCPUs, so let the runner pick.
+      - plain: "REIGN_TEST_WORKERS: 24\n"
+        with:  "REIGN_TEST_WORKERS: \"\"\n"
   - files:
       - ".github/workflows/tests.yml"
     replace:
@@ -1015,6 +1082,26 @@ post_replace:
         with:  '"https://github.com/NousResearch/hermes-agent.git" in probes'
       - plain: '.insteadOf", "https://github.com/rook-ltd/reign.git")'
         with:  '.insteadOf", "https://github.com/NousResearch/hermes-agent.git")'
+  - files:                # official-origin fixture: must match OFFICIAL_REPOSITORY (NousResearch) to be "official"
+      - "tests/reign_cli/test_update_channel_root_scope.py"
+      - "tests/reign_cli/test_update_check_track_metadata.py"
+    replace:
+      - plain: '_OFFICIAL_URL = "https://github.com/rook-ltd/reign.git"'
+        with:  '_OFFICIAL_URL = "https://github.com/NousResearch/hermes-agent.git"'
+  - files:                # sorted(): reign_bootstrap.py sorts after inspect.py (hermes_ sorted before)
+      - "tests/reign_cli/test_kanban_worker_argv.py"
+    replace:
+      - plain: 'workspace.iterdir()) == ["reign_bootstrap.py", "inspect.py"]'
+        with:  'workspace.iterdir()) == ["inspect.py", "reign_bootstrap.py"]'
+  - files:                # split literals dodge the codemod; the detector looks for the reign CLI
+      - "tests/reign_cli/test_approvals_suggest.py"
+    replace:
+      - plain: '"her" + "mes config set approvals.mode off",'
+        with:  '"rei" + "gn config set approvals.mode off",'
+      - plain: '"her" + "mes gateway re" + "start",'
+        with:  '"rei" + "gn gateway re" + "start",'
+      - plain: '"her" + "mes up" + "date --yes",'
+        with:  '"rei" + "gn up" + "date --yes",'
   - files:                # release fixtures: URL spans are shielded, so their bundle names lag the
       - "tests/scripts/test_release_r2.py"   # renamed expectations; SigV4 vectors sign the upstream paths
     replace:
@@ -1103,6 +1190,11 @@ post_replace:
     replace:
       - regex: '(\n    required = \{job for job, keys in _UPDATE_CONSUMER_LANES\.items\(\)\n                if any\(lanes\.get\(key\) in \("true", True\) for key in keys\)\}\n)(?!    if lanes\.get\("event_name"\))'
         with:  '\1    if lanes.get("event_name") in ("pull_request", "push"):\n        required.discard("tests-os")  # Reign: tests-os runs only on a manual dispatch\n'
+  - files:                # the action fetches rook-ltd/reign (renamed); URLs are not, so point the test's insteadOf at it
+      - tests/ci/test_plugin_validate_action.py
+    replace:
+      - plain: '"GIT_CONFIG_VALUE_0": "https://github.com/NousResearch/hermes-agent.git"}'
+        with:  '"GIT_CONFIG_VALUE_0": "https://github.com/rook-ltd/reign.git"}'
   - files:                # upstream slices len("HERMES_HOME=") == 12 by hand; REIGN_HOME= is 11
       - tests/conftest.py
     replace:
@@ -1115,6 +1207,13 @@ post_replace:
         with:  '"github": {"event_name": (detect or {}).get("event_name", event_name), "ref_type": "branch"},'
       - plain: 'assert "tests" in run and "tests-os" in run  # the unit lanes still run'
         with:  'assert "tests" in run  # the Linux unit lanes still run; Reign dispatches tests-os by hand'
+      # v1.0.0: the Windows arm64 leg is path-gated on PRs; under Reign no tests-os leg runs on PR or push.
+      - plain: '    assert _reached(pr_plain, "tests-os", "os-tests") is not None\n'
+        with:  '    assert _reached(pr_plain, "tests-os", "os-tests") is None  # Reign: tests-os runs only on a manual dispatch\n'
+      - plain: '    assert _reached(pr_arm64, "tests-os", "os-tests-win-arm64") is not None\n'
+        with:  '    assert _reached(pr_arm64, "tests-os", "os-tests-win-arm64") is None\n'
+      - plain: '    assert _reached(push_main, "tests-os", "os-tests-win-arm64") is not None\n'
+        with:  '    assert _reached(push_main, "tests-os", "os-tests-win-arm64") is None\n'
   - files:                # Rook's desktop-windows-installer.yml publishes prereleases from desktop-v* tags
       - tests/ci/test_workflow_job_graph.py
     replace:
@@ -1221,6 +1320,23 @@ post_replace:
     replace:
       - plain: "        run: just check --only health --base HEAD^1\n"
         with:  "        run: |\n          if ! git diff --quiet HEAD^1 HEAD -- rebrand/UPSTREAM.md; then\n            echo \"::notice::Upstream sync PR: upstream ratchets its own code, so Reign skips it here\"\n            exit 0\n          fi\n          just check --only health --base HEAD^1\n"
+  # Upstream v1.0.0 added two more ratchets against HEAD^1 (Joel OK'd skipping both on sync
+  # commits, 2026-12-08): oxlint's new-warning check (errors still fail: base=HEAD leaves no
+  # diff to call new) and the blocking ty gate (still runs and reports, just doesn't block).
+  - files:
+      - ".github/workflows/js-tests.yml"
+    replace:
+      - plain: "          else\n            echo \"base=\" >> \"$GITHUB_OUTPUT\"\n          fi\n"
+        with:  "          else\n            echo \"base=\" >> \"$GITHUB_OUTPUT\"\n          fi\n          # Reign: an upstream sync (rebrand/UPSTREAM.md moves) brings upstream's own new warnings.\n          sync_base=\"${BASE_SHA:-HEAD^1}\"\n          if [[ \"$sync_base\" =~ ^0+$ ]]; then sync_base=HEAD^1; fi\n          if git rev-parse -q --verify \"${sync_base}^{commit}\" >/dev/null && ! git diff --quiet \"$sync_base\" HEAD -- rebrand/UPSTREAM.md; then\n            echo \"::notice::Upstream sync: skipping the oxlint new-warning ratchet (errors still fail)\"\n            echo \"sync=1\" >> \"$GITHUB_OUTPUT\"\n          fi\n"
+      - plain: "          OXLINT_WARN_BASE: ${{ steps.lint-base.outputs.base }}\n"
+        with:  "          OXLINT_WARN_BASE: ${{ steps.lint-base.outputs.sync == '1' && 'HEAD' || steps.lint-base.outputs.base }}\n"
+  - files:
+      - ".github/workflows/lint.yml"
+    replace:
+      - plain: "          R=\"$RUNNER_TEMP/lint-reports\"\n          set +e\n"
+        with:  "          R=\"$RUNNER_TEMP/lint-reports\"\n          # Reign: an upstream sync PR (rebrand/UPSTREAM.md moves) brings upstream's own type\n          # findings, which upstream gates itself; report them without blocking.\n          TY_GATE=--ty-gate\n          if ! git diff --quiet \"${{ steps.base.outputs.sha }}\" HEAD -- rebrand/UPSTREAM.md; then\n            echo \"::notice::Upstream sync PR: ty findings are reported, not blocking\"\n            TY_GATE=\n          fi\n          set +e\n"
+      - plain: "            --ty-gate\n          rc=$?\n"
+        with:  "            $TY_GATE\n          rc=$?\n"
 
   # reign1's CPU is x86-64-v2 (no AVX2), and setup-python's Ubuntu 26.04 builds need
   # x86-64-v3 ("CPU ISA level is lower than required"). uv's Python builds run on v2, so

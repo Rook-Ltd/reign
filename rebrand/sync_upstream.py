@@ -122,7 +122,7 @@ def replay(ref: str, wt: Path, args: argparse.Namespace) -> tuple[str, dict[str,
         print("  regenerating lockfiles")
         regenerate_lockfiles(wt)
     if args.lint_fix:
-        print("  eslint --fix (renames change sort order)")
+        print("  lint --fix (renames change sort order)")
         pnpm = pnpm_cmd(wt)
         if pnpm:
             subprocess.run([*pnpm, "install", "--frozen-lockfile", "--ignore-scripts"], cwd=tempfile.gettempdir(), env=ENV, check=True, timeout=NPM_TIMEOUT,
@@ -131,6 +131,16 @@ def replay(ref: str, wt: Path, args: argparse.Namespace) -> tuple[str, dict[str,
             subprocess.run(["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], cwd=wt, env=ENV, check=True, timeout=NPM_TIMEOUT,
                            stdout=subprocess.DEVNULL)
         for d, paths in (("apps/shared", ["src/"]), ("apps/desktop", ["src/", "electron/"]), ("ui-tui", ["src/", "packages/"])):
+            scripts = json.loads((wt / d / "package.json").read_text()).get("scripts", {})
+            if "oxlint" in scripts.get("lint:fix", ""):
+                # v1.0.0+: upstream lints with oxlint; its lint:fix script is the eslint --fix equivalent.
+                run = [*pnpm[:-1], str(wt / d), "run"] if pnpm else ["npm", "run"]
+                cwd = tempfile.gettempdir() if pnpm else wt / d
+                subprocess.run([*run, "lint:fix"], cwd=cwd, env=ENV, capture_output=True, check=False, timeout=NPM_TIMEOUT)
+                r = subprocess.run([*run, "lint"], cwd=cwd, env=ENV, text=True, capture_output=True, check=False, timeout=NPM_TIMEOUT)
+                if r.returncode:
+                    print(f"   {d}: errors oxlint cannot fix remain (JS & TS checks will fail; often sort order after renames)")
+                continue
             eslint = [*pnpm[:-1], str(wt / d), "exec", "eslint"] if pnpm else ["npx", "eslint"]
             r = subprocess.run([*eslint, "--fix", *paths], cwd=tempfile.gettempdir() if pnpm else wt / d, env=ENV, text=True, capture_output=True, check=False,
                                timeout=NPM_TIMEOUT)
@@ -149,6 +159,11 @@ def replay(ref: str, wt: Path, args: argparse.Namespace) -> tuple[str, dict[str,
     # Renamed skills sort differently, and rebranding tool descriptions changes their hashes.
     # Render both merge inputs so generated fixtures cannot masquerade as Reign hand edits.
     subprocess.run([sys.executable, "scripts/ci/prompt_surface.py", "render"], cwd=wt, env=ENV, check=True, timeout=660)
+    # Upstream pins the code of functions its CodeQL queries trust; the rename changes that code
+    # (hermes -> reign), so re-pin the replay. A Reign hand edit to one still fails the check.
+    if (wt / "scripts/ci/check_codeql_trusted_functions.py").is_file():
+        subprocess.run([sys.executable, "scripts/ci/check_codeql_trusted_functions.py", "--update"], cwd=wt, env=ENV, check=True,
+                       stdout=subprocess.DEVNULL)
     sh("git", "add", "-A", cwd=wt, quiet=True)
     return sh("git", "write-tree", cwd=wt, quiet=True).strip(), hits
 
@@ -208,6 +223,19 @@ def main() -> None:
     # Workflows are regenerated from upstream plus mapping rules; Rook-authored ones upstream
     # doesn't have stay as merged.
     sh("git", "checkout", c_new, "--", ".github/workflows", cwd=wt, quiet=True)
+    # A hand edit to a workflow upstream left alone (base replay == new replay) is kept as-is;
+    # where upstream changed it too, the hand edit is dropped and named so it can be redone.
+    def blob(commit: str, path: str) -> str:
+        return sh("git", "rev-parse", "--verify", "--quiet", f"{commit}:{path}", cwd=wt, check=False, quiet=True).strip()
+    for wf in sh("git", "ls-tree", "-r", "--name-only", c_new, "--", ".github/workflows", cwd=wt, quiet=True).splitlines():
+        ours, base, new = blob(reign_head, wf), blob(c_base, wf), blob(c_new, wf)
+        if not ours or ours in (base, new):
+            continue
+        if base == new:
+            sh("git", "checkout", reign_head, "--", wf, cwd=wt, quiet=True)
+            print(f"  kept Reign's hand edit to {wf} (upstream left it unchanged)")
+        else:
+            print(f"  DROPPED Reign's hand edit to {wf}: upstream changed it too; redo it or add a mapping rule")
     manifests = [p for p in conflicted if p.endswith("package.json") or p.endswith("pyproject.toml")]
     relocked = args.lockfiles and not manifests
     if args.lockfiles and manifests:

@@ -13,6 +13,14 @@ export const enBoot = {
       startingDesktopConnection: 'Starting desktop connection',
       startingReignDesktop: 'Starting Reign Desktop…'
     },
+    // The Webapp's boot copy: a browser tab does not name the Desktop app (lib/boot-copy).
+    webapp: {
+      ready: 'Reign is ready',
+      steps: {
+        startingConnection: 'Starting connection',
+        startingReign: 'Starting Reign…'
+      }
+    },
     errors: {
       backgroundExited:
         'The service that runs your chats closed unexpectedly. Restart it to keep going — your chats and settings are safe.',
@@ -78,6 +86,7 @@ export const enBoot = {
       signedInMessage: 'Reconnecting to the remote gateway…',
       signInIncompleteTitle: 'Sign-in incomplete',
       signInIncompleteMessage: 'The login window closed before authentication finished.',
+      browserSignInIncompleteMessage: 'Sign-in was not completed in the browser.',
       signInFailed: 'Sign-in failed',
       signInToRemoteGateway: 'Sign in to remote gateway',
       signInWithProvider: provider => `Sign in with ${provider}`,

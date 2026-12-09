@@ -4,7 +4,7 @@ Reign uses a SQLite database (`~/.reign/state.db`) to persist session
 metadata, full message history, and model configuration across CLI and gateway
 sessions. This replaces the earlier per-session JSONL file approach.
 
-The profile's gateway is the **only writer of canonical sessions**: `reign chat`,
+The agent's gateway is the **only writer of canonical sessions**: `reign chat`,
 the TUI, Desktop (local), the API server, ACP, cron, Bot Chat and Kanban workers are
 clients that admit input to its session authority over `/api/ws` (see
 [Gateway local sessions](./gateway-local-sessions.md)). Out-of-process managed
@@ -13,7 +13,7 @@ workers write through that owner (`RuntimeSessionStore` RPC), never by opening
 
 Source files: the storage contracts in `persistence/`, the entry point `persistence_assembly.py` (`open_persistence`, `open_persistence_reader`), and the SQLite backend in `persistence/sqlite/` (schema, FTS, search, compression, portability, gateway, ...)
 
-## Reign home and profile isolation
+## Reign home and agent isolation {#reign-home-and-profile-isolation}
 
 `get_reign_home()` is the authoritative filesystem resolver for state and
 configuration. It uses a context-local override first, then the `REIGN_HOME`
@@ -22,22 +22,22 @@ and Linux; `%LOCALAPPDATA%/reign` on Windows). Consequently, the default
 database is always `get_reign_home() / "state.db"`, not a path that callers
 should hard-code as `~/.reign/state.db`.
 
-Named profiles are isolated directories: a profile named `coder`, for example,
+Named agents are isolated directories: an agent named `coder`, for example,
 uses `<default Reign root>/profiles/coder/` and therefore has its own
-`state.db`, configuration, logs, and other profile-scoped state. A process that
+`state.db`, configuration, logs, and other agent-scoped state. A process that
 creates a database, reads configuration, or starts a child process for a
-profile must retain or pass that profile's `REIGN_HOME`; falling back to the
-default root mixes the wrong profile's state into the operation.
+agent must retain or pass that agent's `REIGN_HOME`; falling back to the
+default root mixes the wrong agent's state into the operation.
 
 The CLI bootstrap calls `_apply_profile_override()` before importing the rest
-of Reign. An explicit `--profile`/`-p` resolves that profile and writes the
+of Reign. An explicit `--profile`/`-p` resolves that agent and writes the
 resolved directory to `REIGN_HOME`. Without an explicit selector, a
-profile-specific `REIGN_HOME` is preserved; otherwise the bootstrap can use
-the default root's active-profile selection. `HOME` only determines the
+agent-specific `REIGN_HOME` is preserved; otherwise the bootstrap can use
+the default root's active-agent selection. `HOME` only determines the
 platform default used when no context override or `REIGN_HOME` is available.
-Changing `HOME` is not a safe way to select a named profile. In particular, a
-subprocess that drops `REIGN_HOME` can fall back to the default profile even
-when another profile is active, so subprocess spawners should pass
+Changing `HOME` is not a safe way to select a named agent. In particular, a
+subprocess that drops `REIGN_HOME` can fall back to the default agent even
+when another agent is active, so subprocess spawners should pass
 `REIGN_HOME` explicitly.
 
 Use `display_reign_home()` only for user-facing text. It formats the resolved
@@ -49,7 +49,7 @@ home relative to the user's home directory when possible (for example,
 Tests must use a temporary `REIGN_HOME` or an explicit temporary database
 path. The live-system guard raises before a test-context process opens a
 production `state.db` under the real default Reign root or a real named
-profile, preventing fixture data or SQLite side effects from reaching a live
+agent, preventing fixture data or SQLite side effects from reaching a live
 installation.
 
 `REIGN_STATE_DB_GUARD_BYPASS=1` is a test-only escape hatch for a spawned
@@ -60,18 +60,18 @@ configuration: it disables the guard (a hard `RuntimeError`) that protects live
 session history, and a shell that exports it hands the bypass to every later
 pytest run.
 
-### Desktop profile isolation and compaction generations
+### Desktop agent isolation and compaction generations {#desktop-profile-isolation-and-compaction-generations}
 
-Each named profile stores its transcript in its own `$REIGN_HOME/state.db`,
-including when one process (the multiplex gateway, or a `reign serve`) serves several profiles. In-session
+Each named agent stores its transcript in its own `$REIGN_HOME/state.db`,
+including when one process (the multiplex gateway, or a `reign serve`) serves several agents. In-session
 agent rebuilds (Bot Chat capability refresh and `tools.configure`) must retain
-that session's database handle and bind its profile home during construction.
+that session's database handle and bind its agent home during construction.
 Releasing the outgoing agent must not close the handle inherited by its replacement.
 `tools.configure` resolves configuration from the live session's `profile_home`,
 even when the client supplies only `session_id`. Rebuilds prepare model configuration
 before allocating a replacement, then install the agent and transfer ownership
 together; preparation failure leaves the existing agent responsible for teardown.
-Explicit profiles that cannot be resolved or whose directory has disappeared fail
+Explicit agents that cannot be resolved or whose directory has disappeared fail
 before accessing launch configuration or history. A stale `tools.configure`
 session ID likewise returns `session not found` without changing configuration;
 omitting the session ID still supports the global settings operation.
@@ -80,7 +80,7 @@ In-place compaction archives old rows with `active=0` and inserts the retained
 context as `active=1` rows. A protected message can therefore legitimately appear
 in both generations with identical content and timestamp. Do not delete these
 archive rows as duplicates. Diagnose duplicate *live* writes using `active=1`,
-and check the database's profile as well as the session ID when investigating
+and check the database's agent as well as the session ID when investigating
 history that appears to revert.
 
 
@@ -102,7 +102,7 @@ A gateway exception can occur before agent construction or after its input reach
 SQLite. The gateway gives the accepted input an owner marker in the existing
 `display_metadata` sidecar and passes it through the agent's normal persistence
 path. Provider messages never contain this metadata. Platform markers namespace
-the inbound message ID by platform, profile, scope, chat, and thread; the original
+the inbound message ID by platform, agent, scope, chat, and thread; the original
 `platform_message_id` remains unchanged for quote/reply resolution. Keyless turns
 receive a fresh marker, even for identical text and timestamps.
 
@@ -147,9 +147,9 @@ was `started` when its owner died becomes `unknown` at the next owner start and 
 replayed; its later inputs wait until it is resolved (`prompt.resolve_unknown`).
 
 The `runtime_epoch` row is the store's owner fence: the gateway captures it once at boot
-and every write is checked against it, so bumping it is a takeover. Only the profile's lock
+and every write is checked against it, so bumping it is a takeover. Only the agent's lock
 holder may take it over — `begin_runtime_epoch()` refuses a bump while another process
-holds the profile's `gateway.lock` flock, because a stray bump leaves the running gateway
+holds the agent's `gateway.lock` flock, because a stray bump leaves the running gateway
 permanently behind the fence: every write on that store then fails with `stale_epoch` until
 it restarts, and `/reset` does not recover it (#142330).
 
@@ -316,9 +316,9 @@ Session browsing opens `state.db` read-only. GET listing, search, details,
 messages, statistics and export never create an absent database, quarantine a
 zero-byte file, reconcile a stale schema, or trigger auto-archive. Uninitialized
 or incompatible stores return HTTP 503 with owner-start/recovery guidance;
-profile aggregation reports schema failures in its per-profile `errors` list.
+agent aggregation reports schema failures in its per-agent `errors` list.
 
-The profile's gateway initializes and reconciles its store at startup. The
+The agent's gateway initializes and reconciles its store at startup. The
 standalone `serve` backend retains its existing startup reconciliation worker.
 Configured `sessions.auto_archive` remains active through gateway startup and
 housekeeping, or the standalone backend's maintenance ticker, independently of
@@ -411,7 +411,7 @@ answers 503 (busy), not 500.
 
 ## Common Operations
 
-Application code reaches the store through one entry point, `persistence_assembly`. `open_persistence(scope)` returns a handle bound to one profile's store. The handle carries one repository per capability (`sessions`, `messages`, `lineage`, `search`, `maintenance`, `state_meta`, ...), and no operation takes a profile argument. The contracts and their typed records live in `persistence/`; the SQLite backend in `persistence/sqlite/` implements them. Code on an asyncio event loop uses the awaitable view `store.aio` (`await store.aio.messages.read_transcript(...)`), which runs each call off the loop.
+Application code reaches the store through one entry point, `persistence_assembly`. `open_persistence(scope)` returns a handle bound to one agent's store. The handle carries one repository per capability (`sessions`, `messages`, `lineage`, `search`, `maintenance`, `state_meta`, ...), and no operation takes an agent argument. The contracts and their typed records live in `persistence/`; the SQLite backend in `persistence/sqlite/` implements them. Code on an asyncio event loop uses the awaitable view `store.aio` (`await store.aio.messages.read_transcript(...)`), which runs each call off the loop.
 
 ### Initialize
 
@@ -429,7 +429,7 @@ with open_persistence_reader("coder") as reader:
     count = reader.sessions.count_sessions()
 ```
 
-Handles on one profile share one backend per process. Opening a handle touches no file: the store opens on the handle's first use, or at once with `open_persistence(scope, eager=True)`, so an unopenable store raises its typed error there.
+Handles on one agent share one backend per process. Opening a handle touches no file: the store opens on the handle's first use, or at once with `open_persistence(scope, eager=True)`, so an unopenable store raises its typed error there.
 
 ### Create and Manage Sessions
 
@@ -642,8 +642,8 @@ store.sessions.delete("sess_abc123", media_root=media_root)
 ## Database Location
 
 Default path: `get_reign_home() / "state.db"` — `~/.reign/state.db` for the
-default profile, `~/.reign/profiles/<name>/state.db` for a named profile, or
-wherever `REIGN_HOME` points (see [Reign home and profile isolation](#reign-home-and-profile-isolation)).
+default agent, `~/.reign/profiles/<name>/state.db` for a named agent, or
+wherever `REIGN_HOME` points (see [Reign home and agent isolation](#reign-home-and-profile-isolation)).
 
 The database file, WAL file (`state.db-wal`), and shared-memory file
 (`state.db-shm`) are all created in the same directory.

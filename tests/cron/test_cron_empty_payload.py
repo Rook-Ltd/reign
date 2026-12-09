@@ -30,8 +30,6 @@ def reign_env(tmp_path, monkeypatch):
     monkeypatch.setenv("REIGN_HOME", str(home))
 
     import importlib
-    import reign_constants
-    importlib.reload(reign_constants)
     import cron.jobs
     importlib.reload(cron.jobs)
     import cron.scheduler

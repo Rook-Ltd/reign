@@ -26,6 +26,9 @@ export interface BrowserHostGlobals {
   __REIGN_AUTH_REQUIRED__?: boolean
   __REIGN_BASE_PATH__?: string
   __REIGN_DASHBOARD_PROFILE__?: string
+  /** Where a visitor with no account signs up; its presence means nothing runs until they do
+   *  (lib/visitor-access.ts). Injected by the hosting that serves signed-out visitors. */
+  __REIGN_SIGN_UP_URL__?: string
   __REIGN_UI_SURFACE__?: string
 }
 

@@ -13,6 +13,7 @@ import sys
 before = set(sys.modules)
 import reign_platform.host.facts
 import reign_platform.host.gpu_adapters
+import reign_platform.host.cuda_driver
 import reign_platform.host.runtime
 import reign_platform.host.products
 import reign_platform.host.summary

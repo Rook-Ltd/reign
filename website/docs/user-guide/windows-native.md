@@ -227,7 +227,8 @@ reign gateway install
 
 What happens under the hood:
 
-1. `schtasks /Create /TN Reign_Gateway /XML <file>` — registers a logon-triggered task whose XML principal (`InteractiveToken`, `LeastPrivilege`) runs it at your login with standard (non-elevated) permissions. Registering it asks for UAC once; the task itself never runs elevated.
+1. `schtasks /Create /TN Reign_Gateway /XML <file>` — registers a logon-triggered task whose XML principal (`InteractiveToken`, `LeastPrivilege`) runs it at your login with standard (non-elevated) permissions. Registering it asks for UAC once.
+   On the built-in Administrator account with Admin Approval Mode on, Task Scheduler still hands the task the full administrator token, and a gateway started by an install or `reign gateway start` you approved through UAC (or ran from an administrator prompt) inherits it too. A gateway that finds itself elevated while your desktop runs with the normal token restarts itself under the desktop's token, so the Desktop app and every normal window can reach it. With Admin Approval Mode off on that account every window is elevated, so they attach as is. `logs/gateway-exit-diag.log` records each elevated start (`gateway.elevated_start`) and what the gateway did.
 2. If schtasks is blocked by group policy, falls back to writing a small `Reign_Gateway.vbs` launcher (run hidden via `wscript.exe`) into `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup`. Same effect, slightly cruder. A VBScript is used rather than a `cmd.exe` shortcut because a console allocated at logon can receive a close event that kills the gateway before it finishes starting.
    Only one of the two is ever kept: a successful task install removes any Startup-folder entry (including a legacy `Reign_Gateway.cmd`), the fallback is skipped while a task is still registered, and `reign update` / `reign doctor --fix` clean up older installs that have both, since both would launch the gateway at logon.
 3. Spawns the gateway **detached via `pythonw.exe`** — not `python.exe`. `pythonw.exe` has no console attached, which immunizes it against `CTRL_C_EVENT` broadcasts from sibling processes (a real issue that used to kill the gateway when you Ctrl+C'd anything in the same process group).
@@ -260,7 +261,7 @@ Reign never sets up `reign dashboard` or `reign serve` to start by itself, so a 
 reign gateway migrate --backends --apply
 ```
 
-Run them one at a time, in the order printed; lines that start with `#` tell you what to do instead of being run. Every `reign` command names the profile (`reign -p default ...` for the default one), so a profile chosen with `reign profile use` does not redirect it. Under a Reign root other than the standard one, every `reign` line also sets it (`$env:REIGN_HOME='C:\Teams\reign'; reign -p work ...`) and the steps start with `# these lines set REIGN_HOME for this Reign root: run them in PowerShell, not Command Prompt`: those steps are PowerShell only. For a Task Scheduler task named `Reign Dashboard` that runs `reign dashboard --no-open --host 0.0.0.0 --port 9119` in the default profile, they are:
+Run them one at a time, in the order printed; lines that start with `#` tell you what to do instead of being run. Every `reign` command names the agent (`reign -p default ...` for the default one), so an agent chosen with `reign profile use` does not redirect it. Under a Reign root other than the standard one, every `reign` line also sets it (`$env:REIGN_HOME='C:\Teams\reign'; reign -p work ...`) and the steps start with `# these lines set REIGN_HOME for this Reign root: run them in PowerShell, not Command Prompt`: those steps are PowerShell only. For a Task Scheduler task named `Reign Dashboard` that runs `reign dashboard --no-open --host 0.0.0.0 --port 9119` in the default agent, they are:
 
 ```powershell
 reign -p default webapp --build-only
@@ -312,11 +313,13 @@ Windows package removal instead of deleting that root to repair an app.
 
 ## Browser tool
 
-The browser tool (`browser_exec`) is part of Reign's Python environment.
-For local browsing, Reign launches the pinned Chromium that PM installs
-(`reign pm install chromium` if it is missing); set `browser.executable_path`
-to use another Chromium-family binary. Cloud browsers are selected in
-`reign tools`. A self-contained MSIX includes the browser tools in its payload.
+The browser tool (`browser_exec`) is part of Reign's Python environment, and
+the self-contained MSIX ships its driver (`browser-harness`) in its payload.
+For local browsing, Reign launches the pinned Chromium that PM installs on
+first browser use into `%LOCALAPPDATA%\reign\tools` (gated by
+`security.allow_lazy_installs`, or pre-install with `reign pm install chromium`);
+set `browser.executable_path` to use another Chromium-family binary. Cloud
+browsers are selected in `reign tools`.
 
 On Windows ARM64, the pinned Chromium is the x64 build and runs under
 Windows' x64 emulation. This differs from the native ARM64 Python runtime.
@@ -372,7 +375,7 @@ Apps → Installed apps. The CLI refuses to delete package-owned code.
 :::caution User-data deletion
 Before deleting data, stop every Reign process that uses the selected `REIGN_HOME` and make a backup.
 Review `reign uninstall --dry-run` before choosing a data-removal mode.
-Do not recursively delete the default data root to repair one application or profile.
+Do not recursively delete the default data root to repair one application or agent.
 A custom `REIGN_HOME` can be elsewhere, and package removal does not remove that data.
 :::
 
@@ -400,7 +403,7 @@ You hit a shebang-script invocation that bypassed the `.cmd` shim. Reign resolve
 Your download of `install.ps1` picked up a UTF-8 BOM. The `irm | iex` form strips BOMs automatically; `[scriptblock]::Create((irm ...))` does not. Re-run with the simple `irm | iex` form, or download the script manually and save it without a BOM via `[IO.File]::WriteAllText($path, $text, (New-Object Text.UTF8Encoding $false))`.
 
 **Gateway won't stay running after restart.**
-Check `reign gateway status` — it merges the schtasks entry, the Startup-folder shortcut (if used), and the live PID. If schtasks is registered but not running, group policy may be blocking `ONLOGON` triggers. Run `schtasks /Query /TN Reign_Gateway /V /FO LIST` (`Reign_Gateway_<profile>` for a named profile) to see the task's failure reason. The Startup-folder fallback engages automatically only when `schtasks` itself fails to register the task; there is no environment variable or flag to force it.
+Check `reign gateway status` — it merges the schtasks entry, the Startup-folder shortcut (if used), and the live PID. If schtasks is registered but not running, group policy may be blocking `ONLOGON` triggers. Run `schtasks /Query /TN Reign_Gateway /V /FO LIST` (`Reign_Gateway_<profile>` for a named agent) to see the task's failure reason. The Startup-folder fallback engages automatically only when `schtasks` itself fails to register the task; there is no environment variable or flag to force it.
 
 **`/edit` still does nothing after setting `$env:EDITOR`.**
 You set it in the current process only; close and reopen the shell, or set it at User scope in System Properties → Environment Variables. Verify with `echo $env:EDITOR` in a new PowerShell window.

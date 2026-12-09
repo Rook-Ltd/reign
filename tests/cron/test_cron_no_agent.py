@@ -27,8 +27,6 @@ def reign_env(tmp_path, monkeypatch):
 
     # Reload modules that cache get_reign_home() at import time.
     import importlib
-    import reign_constants
-    importlib.reload(reign_constants)
     import cron.jobs
     importlib.reload(cron.jobs)
     import cron.scheduler

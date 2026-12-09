@@ -202,7 +202,7 @@ later. A clean tree whose commits are pushed is removed without asking.
 
 Every repository Reign creates a worktree in (`reign -w`, `/worktree new`,
 subagent worktree isolation, the desktop app's git pane) is recorded in
-`<REIGN_HOME>/worktree_repos.json` for the active profile. At `reign -w`
+`<REIGN_HOME>/worktree_repos.json` for the active agent. At `reign -w`
 startup and every 6 hours from the cron ticker, Reign sweeps each of those
 repositories' `.worktrees/`:
 

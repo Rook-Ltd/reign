@@ -66,11 +66,11 @@ reign bundles              Skill bundles (one /<name> alias loads several skills
 
 ```
 reign mcp add NAME (--url or --command) | remove | list | test NAME
-reign mcp catalog | install NAME     Curated catalog install
+reign mcp add NAME --url URL --auth oauth   Remote server with OAuth sign-in
 reign mcp configure NAME             Toggle tool selection
 reign mcp-serve                      Run Reign as an MCP server (mcp-serve plugin)
 ```
-Details (transport, tool discovery, catalog): `references/native-mcp.md`.
+Details (transport, tool discovery): `references/native-mcp.md`.
 
 ### Gateway (Messaging Platforms)
 

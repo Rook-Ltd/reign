@@ -31,7 +31,6 @@ def test_bootstrap_environment_isolates_owned_paths_without_mutating_caller(tmp_
         "REIGN_NODE": str(original_home / "node"),
         "REIGN_PROFILE": "live", "REIGN_REAL_HOME": str(original_home),
         "REIGN_BUNDLED_SKILLS": str(original_home / "skills"),
-        "REIGN_OPTIONAL_MCPS": str(original_home / "mcps"),
         "VIRTUAL_ENV": str(original_home / "venv"),
         "PYTHONHOME": str(original_home / "python-home"),
         "PYTHONPATH": str(original_home / "site"),
@@ -67,7 +66,7 @@ def test_bootstrap_environment_isolates_owned_paths_without_mutating_caller(tmp_
     assert environment["REIGN_PYTHON_SRC_ROOT"] == str(source)
     for key in ("REIGN_INSTALL_ROOT", "REIGN_PAYLOAD_ROOT", "REIGN_PAYLOAD_TAG",
                 "REIGN_BUILD_COMMIT", "REIGN_SITE", "REIGN_PROFILE", "REIGN_REAL_HOME",
-                "REIGN_PYTHON", "REIGN_NODE", "REIGN_BUNDLED_SKILLS", "REIGN_OPTIONAL_MCPS",
+                "REIGN_PYTHON", "REIGN_NODE", "REIGN_BUNDLED_SKILLS",
                 "VIRTUAL_ENV", "PYTHONHOME", "PYTHONPATH"):
         assert key not in environment
     assert environment["SIGNING_TOKEN"] == inherited["SIGNING_TOKEN"]

@@ -10,7 +10,8 @@ vi.mock('@/components/ui/tooltip', () => ({
   Tip: ({ children }: { children: React.ReactNode }) => <>{children}</>
 }))
 
-vi.mock('@/reign', () => ({
+vi.mock('@/reign', async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   getLogs: vi.fn().mockResolvedValue({ lines: [] })
 }))
 
