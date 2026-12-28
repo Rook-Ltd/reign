@@ -194,7 +194,7 @@ For the full command lists, see the [CLI guide](https://hermesagent.com/docs/use
 
 ## Documentation
 
-All documentation lives at **[reignagent.com/docs](https://hermesagent.com/docs/)**:
+All documentation lives at **[hermesagent.com/docs](https://hermesagent.com/docs/)**:
 
 | Section                                                                                             | What's Covered                                             |
 | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |

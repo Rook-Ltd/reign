@@ -83,7 +83,7 @@ class TestPackagedChannelRefusalHints:
         assert "reign-canary" in message
         assert "nightly preview builds" in message
         assert "https://hermes-assets.nousresearch.com/releases/canary/index.html" in message
-        assert "reignagent.com/docs/getting-started/updating#canary-nightly-builds" not in message
+        assert "hermesagent.com/docs/getting-started/updating#canary-nightly-builds" not in message
         assert cfg.read_bytes() == before
 
     @pytest.mark.parametrize(
@@ -611,7 +611,7 @@ class TestPackagedChannelRefusalCLI:
                 },
                 "canary",
                 "https://hermes-assets.nousresearch.com/releases/canary/index.html",
-                "reignagent.com/docs/getting-started/updating#canary-nightly-builds",
+                "hermesagent.com/docs/getting-started/updating#canary-nightly-builds",
             ),
             (
                 {

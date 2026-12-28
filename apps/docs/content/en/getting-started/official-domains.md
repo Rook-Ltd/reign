@@ -9,12 +9,12 @@ Reign's popularity has attracted impersonation campaigns: fake "Reign" websites,
 
 ## Official sources
 
-Rook operates `reignagent.com`, plus `nousresearch.com` and its subdomains. The ones Reign uses:
+Rook operates `hermesagent.com`, plus `nousresearch.com` and its subdomains. The ones Reign uses:
 
 | Address | What it is |
 |---|---|
-| [reignagent.com](https://hermesagent.com/) | The Reign website: documentation, Desktop downloads, and the `install.sh` / `install.ps1` installers. The docs moved here from `hermes-agent.nousresearch.com` in December 2026 |
-| [hermes-agent.nousresearch.com](https://hermes-agent.nousresearch.com/) | The previous address. Its website, documentation, and Desktop pages now redirect to `reignagent.com`, and it still serves the `install.sh` / `install.ps1` installers |
+| [hermesagent.com](https://hermesagent.com/) | The Reign website: documentation, Desktop downloads, and the `install.sh` / `install.ps1` installers. The docs moved here from `hermes-agent.nousresearch.com` in December 2026 |
+| [hermes-agent.nousresearch.com](https://hermes-agent.nousresearch.com/) | The previous address. Its website, documentation, and Desktop pages now redirect to `hermesagent.com`, and it still serves the `install.sh` / `install.ps1` installers |
 | `hermes-assets.nousresearch.com` | Release artifacts: Desktop packages and updates, the Termux APT repository, installer mirrors |
 | [portal.nousresearch.com](https://portal.nousresearch.com/) | Nous Portal: account sign-in, subscriptions, billing |
 | `inference-api.nousresearch.com` | The Nous inference API Reign calls when you use the Nous provider (no web page) |
@@ -29,7 +29,7 @@ Outside `nousresearch.com`:
 
 ## Installing from an official source
 
-The script installers are served from `reignagent.com`:
+The script installers are served from `hermesagent.com`:
 
 ```bash
 # Linux / macOS / WSL2
@@ -47,7 +47,7 @@ If an installer, download, image, or "portal" is hosted anywhere other than the 
 
 ## Not official
 
-- **Any domain that is not `reignagent.com`, `nousresearch.com`, or a subdomain of `nousresearch.com`** (apart from the accounts listed above), even when it contains "reign" or "reign" (`.icu`, `.org`, `.ai` and other variants), copies the branding, or says it "points to official docs". Only the exact host `reignagent.com` is official; variations of it, such as an added hyphen or a different ending, are not. Read the whole host name: `hermes-agent.nousresearch.com.example.net` is not a Rook subdomain, and `reignagent.com.example.net` is not ours either.
+- **Any domain that is not `hermesagent.com`, `nousresearch.com`, or a subdomain of `nousresearch.com`** (apart from the accounts listed above), even when it contains "reign" or "reign" (`.icu`, `.org`, `.ai` and other variants), copies the branding, or says it "points to official docs". Only the exact host `hermesagent.com` is official; variations of it, such as an added hyphen or a different ending, are not. Read the whole host name: `hermes-agent.nousresearch.com.example.net` is not a Rook subdomain, and `hermesagent.com.example.net` is not ours either.
 - **Cryptocurrency tokens.** There is **no Reign or Rook token**. Any account or site promoting one is a scam.
 - **GitHub accounts that mass-mention users** in discussions or issues with "community notice" posts and URL-shortener links (`goo.su`, `bit.ly`, etc.). Genuine project announcements never arrive as mass @-mentions with shortlinks.
 - **Unsolicited emails** offering credits, hosted "multiplayer Reign" products, or partnership deals that name-drop the project to build trust.
@@ -56,7 +56,7 @@ If an installer, download, image, or "portal" is hosted anywhere other than the 
 
 1. **Don't click** shortened or off-domain links; don't enter credentials or connect wallets.
 2. **Report the account** to GitHub (`Report abuse` on the profile) or the relevant platform.
-3. **Check the host name** against the rule above: if it is not `reignagent.com`, `nousresearch.com`, or a subdomain of `nousresearch.com`, and not one of the accounts listed here, it isn't ours.
+3. **Check the host name** against the rule above: if it is not `hermesagent.com`, `nousresearch.com`, or a subdomain of `nousresearch.com`, and not one of the accounts listed here, it isn't ours.
 4. Optionally flag it in the [Rook Discord](https://discord.gg/NousResearch) or an issue so others see it, but note that impersonation campaigns are external abuse: they're handled by platform reports, not code changes.
 
 Reign is MIT-licensed and free to self-host. Nobody legitimate will ever ask you to pay for the open-source agent itself, claim "your account has credits waiting", or DM you an alternate download link.

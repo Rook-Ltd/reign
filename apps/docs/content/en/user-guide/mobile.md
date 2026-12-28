@@ -171,7 +171,7 @@ Install the app published by **Rook**:
 
 - **iOS / iPadOS (Reign by Rook):** [App Store](https://apps.apple.com/us/app/hermes-agent-by-nous-research/id6807440627)
 - **Android (Reign by Rook):** [Google Play](https://play.google.com/store/apps/details?id=ai.nousresearch.hermes.mobile)
-- **Overview page:** [reignagent.com/mobile](https://hermesagent.com/mobile)
+- **Overview page:** [hermesagent.com/mobile](https://hermesagent.com/mobile)
 
 Only sign in or enter API keys in apps published by **Rook**. If you entered credentials in an unofficial app, revoke those keys at [portal.nousresearch.com](https://portal.nousresearch.com) and update any reused passwords.
 

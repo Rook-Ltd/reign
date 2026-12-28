@@ -126,7 +126,7 @@ it('a gateway served under a path prefix opens its host terminal under that pref
   const url = new URL(dials[0].url)
 
   // The ticket was minted under /reign; the socket that carries it must go there too.
-  expect(url.origin + url.pathname).toBe('wss://homelab.example/reign/api/host-terminal')
+  expect(url.origin + url.pathname).toBe('wss://homelab.example/hermes/api/host-terminal')
   expect(url.search).not.toMatch(/token|ticket/)
   expect(dials[0].protocols).toEqual(['reign-gateway-v1', 'reign-gateway-ticket.one-use-ticket'])
 })

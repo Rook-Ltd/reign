@@ -40,7 +40,7 @@ test('retired bundled skills redirect to their replacements in both languages', 
 test('legacy articles move hosts, machine files stay put and articles negotiate Markdown', async () => {
   const legacy = 'hermes-agent.nousresearch.com';
   const article = '/docs/user-guide/cli';
-  const request = (path, headers = {}) => proxy(new NextRequest(`https://${headers.host ?? 'reignagent.com'}${path}`, { headers }));
+  const request = (path, headers = {}) => proxy(new NextRequest(`https://${headers.host ?? 'hermesagent.com'}${path}`, { headers }));
   const moved = await request(`${article}?q=1`, { host: legacy });
   assert.equal(moved.status, 301);
   assert.equal(moved.headers.get('location'), 'https://hermesagent.com/docs/user-guide/cli?q=1');

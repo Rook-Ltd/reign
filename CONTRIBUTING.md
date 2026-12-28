@@ -375,7 +375,7 @@ reign/
 ├── skills/                   # Bundled skills (copied to ~/.reign/skills/ on install)
 ├── optional-skills/          # Official optional skills (discoverable via hub, not activated by default)
 ├── tests/                    # Test suite
-├── apps/docs/                # Documentation site, own install/lockfile (reignagent.com/docs)
+├── apps/docs/                # Documentation site, own install/lockfile (hermesagent.com/docs)
 │
 ├── cli-config.yaml.example   # Example configuration (copied to ~/.reign/config.yaml)
 └── AGENTS.md                 # Development guide for AI coding assistants

@@ -1,7 +1,7 @@
 name: Deploy Docs (Vercel)
 
 # Uploads apps/docs as the production deployment of the reign-docs Vercel project, which
-# reignagent.com serves at /docs, and lets Vercel build it. Vercel hands its own builds the
+# hermesagent.com serves at /docs, and lets Vercel build it. Vercel hands its own builds the
 # microfrontends routing from reign-portal; a CI token cannot read that routing through the API.
 # The upload has no Git history, so pages show no "last updated" date.
 

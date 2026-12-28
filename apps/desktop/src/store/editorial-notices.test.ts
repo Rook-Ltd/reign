@@ -58,7 +58,7 @@ describe('editorial links', () => {
     'https://constructor/x',
     'https://__proto__/x',
     'https://nousresearch.com:8443/',
-    '//reignagent.com/blog',
+    '//hermesagent.com/blog',
     'not a url'
   ])('refuses %s', url => {
     expect(sanitizeEditorialNoticeUrl(url)).toBeNull()

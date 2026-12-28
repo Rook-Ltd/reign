@@ -158,7 +158,7 @@ describe('repairSourceDesktopShortcuts', () => {
       icon: 'C:\\Users\\u\\AppData\\Roaming\\Reign\\Reign.ico',
       iconIndex: 0
     })
-    expect(JSON.stringify(h.files[DESKTOP_LNK])).not.toMatch(/WindowsApps|reign/i)
+    expect(JSON.stringify(h.files[DESKTOP_LNK])).not.toMatch(/WindowsApps|Local.{1,4}reign.{1,4}reign/i)
     expect(h.logs.join('\n')).toMatch(/removed source Start Menu shortcut .*package provides its own Start Menu entry/)
   })
 

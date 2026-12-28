@@ -72,6 +72,9 @@ protect:                  # regex; matches are restored verbatim after replaceme
   # like any other text, so a fixture's input URL and its expected value agree.
   - 'https?://(?![\w.\-:@]*(?:\bexample\.|\.test\b|\blocalhost\b|\b127\.0\.0\.1\b)|host[/:])[^\s"''<>()\[\]`]*(?:[Hh]ermes|[Nn]ous)[^\s"''<>()\[\]`]*'
   - '[\w.-]*nousresearch\.com[^\s"''<>()\[\]`]*'
+  # v1.1.0+: hermesagent.com is upstream's official site; bare mentions (allowlists, test hosts)
+  # must stay in step with the protected https:// URLs above.
+  - '[\w.-]*hermesagent(?:\\)*\.com[^\s"''<>()\[\]`]*'
   # GitHub org/repo slugs and Docker Hub images under the Nous org
   - '[Nn]ous[Rr]esearch/[\w.\-]+'
   # Nous model family identifiers: Hermes 2/3/4(.x) ..., "Nous Hermes"
@@ -1057,6 +1060,31 @@ post_replace:
       # reads as an email and stays protected.
       - plain: "'hermes@studio.example.test:2222'"
         with:  "'reign@studio.example.test:2222'"
+  - files:
+      # Groups sort by label: upstream's legacy "Hermes" group sorts before "Homelab", Reign's
+      # legacy "Reign" group after it. Take the legacy group the test means by its owner.
+      - "apps/desktop/src/app/chat/sidebar/gateway-group-model.test.ts"
+    replace:
+      - plain: "scopeGatewaySessionGroups(recents.slice(0, 1), 'messaging:telegram')"
+        with:  "scopeGatewaySessionGroups(recents.filter(group => group.connectionId === null), 'messaging:telegram')"
+  - files:
+      # The gateway URL fixture is a protected https://.../hermes URL; the wss:// expectation renames.
+      - "apps/desktop/src/app/right-sidebar/terminal/terminal-gateway.test.ts"
+    replace:
+      - plain: "toBe('wss://homelab.example/reign/api/host-terminal')"
+        with:  "toBe('wss://homelab.example/hermes/api/host-terminal')"
+  - files:
+      # `hermes-agent` collapses to `reign`, which also matches the Reign app's own name and icon
+      # path; assert the shortcut leaves the source checkout (ROOT) instead.
+      - "apps/desktop/electron/windows-source-shortcuts.test.ts"
+    replace:
+      - plain: "not.toMatch(/WindowsApps|reign/i)"
+        with:  "not.toMatch(/WindowsApps|Local.{1,4}reign.{1,4}reign/i)"
+  - files:                # builds the web product twice; 30 s is too tight for 2-core GitHub-hosted runners
+      - "tests-js/product-builders.test.mjs"
+    replace:
+      - plain: "  expect(productCurrent({ source, product: 'web', out })).toBe(false)\n}, 30_000)"
+        with:  "  expect(productCurrent({ source, product: 'web', out })).toBe(false)\n}, 90_000)"
   - files:
       - "apps/desktop/scripts/local-pack-publish.test.mjs"
     replace:
