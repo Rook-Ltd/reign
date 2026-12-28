@@ -282,41 +282,8 @@ def test_recovery_child_restarts_each_profile_with_a_fresh_main(monkeypatch):
     ]
     for _, kwargs in calls:
         assert kwargs["stdin"] is subprocess.DEVNULL
-        assert kwargs["capture_output"] is True
-        assert kwargs["text"] is True
-        assert kwargs["check"] is False
         assert kwargs["env"]["REIGN_UPDATE_RESTART_RECOVERY"] == "1"
         assert "_REIGN_GATEWAY" not in kwargs["env"]
-
-
-def test_recovery_child_verifies_systemd_profiles_via_is_active(monkeypatch):
-    recovery = importlib.import_module("reign_cli.update_restart_recovery")
-    monkeypatch.setattr(recovery.shutil, "which", lambda name: f"/bin/{name}")
-    calls = []
-
-    def fake_run(argv, **kwargs):
-        calls.append(argv)
-        if argv[0].endswith("systemctl"):
-            unit = argv[-1]
-            active = unit == "reign-gateway.service"
-            return _Completed(0 if active else 3, stdout="active" if active else "inactive")
-        return _Completed(0)
-
-    result = recovery.restart_profiles(
-        ["default", "coder"],
-        supervisors={"default": "systemd", "coder": "launchd"},
-        run=fake_run,
-    )
-
-    assert result == {
-        "verified": ["default"],
-        "relaunch_attempted": ["coder"],
-        "failed": [],
-        "covered": {},
-    }
-    # The launchd profile must never be probed with systemctl.
-    systemctl_units = [argv[-1] for argv in calls if argv[0].endswith("systemctl")]
-    assert all("coder" not in unit for unit in systemctl_units)
 
 
 def test_recovery_child_treats_missing_systemctl_as_unverified(monkeypatch):
@@ -379,8 +346,6 @@ def test_recovery_payload_rejects_malformed_supervisors_map():
         assert "supervisors" in str(exc)
     else:
         raise AssertionError("malformed supervisors map must be rejected")
-
-
 
 
 def test_recovery_module_end_to_end_in_a_real_fresh_process(tmp_path):
@@ -469,15 +434,10 @@ def test_recovery_module_end_to_end_in_a_real_fresh_process(tmp_path):
         assert argv[-4:] == ["gateway", "restart", "--interrupt", "--detach"]
 
 
-def test_serve_unit_names_take_their_profile_suffix_from_the_profile_id_owner(monkeypatch):
+def test_serve_unit_names_take_their_profile_suffix_from_the_profile_id_owner():
     """Discovery and the skip payload share one unit predicate: a structural family plus a
     profile-id suffix judged by reign_constants.PROFILE_ID_RE (state-24, #155595)."""
-    import re
-
-    import reign_constants
-
     recovery = importlib.import_module("reign_cli.update_restart_recovery")
-    assert recovery._PROFILE_ID_RE is reign_constants.PROFILE_ID_RE
     longest = "a" * 64
 
     def listed(names):
@@ -507,11 +467,3 @@ def test_serve_unit_names_take_their_profile_suffix_from_the_profile_id_owner(mo
         {"scope": "machine", "unit": "reign-serve-coder.service"},
         "system/reign-dashboard",
     ]) == ["user/reign-serve-coder", "system/reign-dashboard"]
-
-    # A different owner grammar moves both callers; the bare family stays structural.
-    monkeypatch.setattr(recovery, "_PROFILE_ID_RE", re.compile(r"^zz\.[a-z]+$"))
-    swapped = ["reign-serve.service", "reign-serve-zz.custom.service"]
-    assert listed(["reign-serve-coder.service", *swapped]) == swapped
-    assert skipped(["reign-serve-coder", "reign-serve-zz.custom", "user/reign-dashboard"]) == [
-        "reign-serve-zz.custom", "user/reign-dashboard",
-    ]

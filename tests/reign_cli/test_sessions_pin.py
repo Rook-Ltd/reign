@@ -16,7 +16,10 @@ import pytest
 
 @pytest.fixture(autouse=True)
 def existing_store(tmp_path, monkeypatch):
-    monkeypatch.setattr("reign_constants.get_reign_home", lambda: tmp_path)
+    # The home comes from REIGN_HOME, not a stand-in for reign_constants.get_reign_home:
+    # main() imports modules for the first time here, and each `from reign_constants import
+    # get_reign_home` would keep that stand-in, and this test's dead tmp_path, for the process.
+    monkeypatch.setenv("REIGN_HOME", str(tmp_path))
     (tmp_path / "state.db").touch()
 
 

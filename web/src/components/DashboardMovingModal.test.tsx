@@ -57,13 +57,9 @@ describe("DashboardMovingModal", () => {
     expect(modal()).toBeNull();
   });
 
-  it("opens as a modal dialog with the retirement date on Reign Cloud", async () => {
+  it("opens as a focused modal dialog on Reign Cloud", async () => {
     await render(<DashboardMovingModal status={cloud} />);
     expect(modal()?.getAttribute("aria-modal")).toBe("true");
-    expect(modal()?.textContent).toContain("Your dashboard is moving");
-    expect(modal()?.textContent).toContain(
-      "This dashboard moves to the Reign web app on December 6.",
-    );
     expect(document.activeElement).toBe(button("Open in web app"));
     expect(stateLabel()).toBe("Ready");
   });

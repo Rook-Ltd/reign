@@ -34,7 +34,7 @@ REIGN_OVERLAYS: dict[str, ReignOverlay] = {
     "openai-api": ReignOverlay(transport="codex_responses", base_url_override="https://api.openai.com/v1",
                                 base_url_env_var="OPENAI_BASE_URL"),
     "xai-oauth": ReignOverlay(transport="codex_responses", auth_type="oauth_external",
-                               base_url_override="https://api.x.ai/v1", base_url_env_var="XAI_BASE_URL"),
+                               base_url_override="https://cli-chat-proxy.grok.com/v1", base_url_env_var="XAI_BASE_URL"),
     "qwen-oauth": ReignOverlay(auth_type="oauth_external", base_url_override="https://portal.qwen.ai/v1",
                                 base_url_env_var="REIGN_QWEN_BASE_URL"),
     "lmstudio": ReignOverlay(extra_env_vars=("LM_API_KEY",), base_url_override="http://127.0.0.1:1234/v1",

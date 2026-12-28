@@ -304,7 +304,8 @@ test('Reign Market skill detail toggles lock and opens SKILL.md editor visibly a
       await page.evaluate(() => {
         window.location.hash = '#/settings?tab=config:appearance'
       })
-      await page.locator('label.discovery-theme-mode', { has: page.locator('input[value="light"]') }).click()
+      await expect(page.getByRole('group', { name: 'Color mode', exact: true })).toBeVisible({ timeout: 20_000 })
+      await page.locator('label.appearance-thumb', { has: page.locator('input[value="light"]') }).click()
       await expect(page.locator('html')).not.toHaveClass(/\bdark\b/)
 
       const lightDialog = await openMarketSkillDialog(page)

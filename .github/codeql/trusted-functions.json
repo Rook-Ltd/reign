@@ -17,7 +17,7 @@
       "file": "reign_constants.py",
       "name": "PROFILE_ID_RE",
       "trusted_for": "Anchored pattern with no path separator or dot; the check get_profile_dir relies on.",
-      "sha256": "d43a1bbd8d09b52912eb58badb916063d62e8d996ec011321fecf399ea51f067"
+      "sha256": "ebdeaa460d29ab52d439ccb8a8a28b309840423e2ae880db54e435593dfdaf13"
     },
     {
       "file": "reign_cli/profiles.py",
@@ -53,7 +53,7 @@
       "file": "reign_cli/web_routers/files.py",
       "name": "fs_write_text",
       "trusted_for": "The spot-editor save route. reign/py/path-injection does not report it, because writing a caller-chosen path is its purpose; its own authentication and write denylist are the control.",
-      "sha256": "7dd0537416720ef22b053e35b79edafc8586aa2d8122b630147314c7dd554a01"
+      "sha256": "950b157cd6537183280ae5f98e8de3fcfabc7ad0a561dae2c534b42089cd00fb"
     },
     {
       "file": "agent/redact.py",

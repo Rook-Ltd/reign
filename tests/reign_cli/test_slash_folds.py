@@ -10,7 +10,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from reign_cli import goals
+from reign_cli.goals import manager as goals
 from reign_cli.config import load_config, save_config
 from tests.reign_cli.test_goal_dispatch import _surface
 

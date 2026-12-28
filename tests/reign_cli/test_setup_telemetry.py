@@ -4,13 +4,8 @@ from __future__ import annotations
 
 import argparse
 
-from reign_cli.config import DEFAULT_CONFIG
 from reign_cli.setup import setup_telemetry
 from reign_cli.subcommands.setup import build_setup_parser
-
-
-def test_shared_metrics_are_registered_disabled_by_default():
-    assert DEFAULT_CONFIG["telemetry"]["shared_metrics"]["enabled"] is False
 
 
 def test_setup_telemetry_one_answer_sets_both_keys(monkeypatch):

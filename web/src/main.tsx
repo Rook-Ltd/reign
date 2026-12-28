@@ -8,6 +8,8 @@ import { I18nProvider } from "./i18n";
 import { exposePluginSDK } from "./plugins";
 import { ThemeProvider } from "./themes";
 import { REIGN_BASE_PATH } from "./lib/api";
+import { adoptLaunchSession } from "./lib/launch-session";
+import { LaunchLinkRequired } from "./components/LaunchLinkRequired";
 import { startChunkLoadRecovery } from "./lib/chunk-load-recovery";
 
 // Before the first render, so the first lazy route is covered too. The dev
@@ -18,17 +20,25 @@ if (import.meta.env.PROD) startChunkLoadRecovery();
 // can access React, components, etc. immediately.
 exposePluginSDK();
 
+// Outside the sign-in gate the page carries no credential: this tab holds one only after a
+// launch link from `reign dashboard` (kept across reloads in its sessionStorage).
+const signedIn = !!window.__REIGN_AUTH_REQUIRED__ || adoptLaunchSession(REIGN_BASE_PATH);
+
 createRoot(document.getElementById("root")!).render(
-  <BrowserRouter basename={REIGN_BASE_PATH || undefined}>
-    <I18nProvider>
-      <ThemeProvider>
-        <SystemActionsProvider>
-          {/* Above App, so its plugin loader follows the selected profile. */}
-          <ProfileProvider>
-            <App />
-          </ProfileProvider>
-        </SystemActionsProvider>
-      </ThemeProvider>
-    </I18nProvider>
-  </BrowserRouter>,
+  signedIn ? (
+    <BrowserRouter basename={REIGN_BASE_PATH || undefined}>
+      <I18nProvider>
+        <ThemeProvider>
+          <SystemActionsProvider>
+            {/* Above App, so its plugin loader follows the selected profile. */}
+            <ProfileProvider>
+              <App />
+            </ProfileProvider>
+          </SystemActionsProvider>
+        </ThemeProvider>
+      </I18nProvider>
+    </BrowserRouter>
+  ) : (
+    <LaunchLinkRequired />
+  ),
 );

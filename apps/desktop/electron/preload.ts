@@ -3,8 +3,10 @@ import { contextBridge, ipcRenderer, webFrame, webUtils } from 'electron'
 import { unwrapCloudSignInIpc } from '../../shared/src/cloud-signin-ipc'
 
 import type { DesktopDefaultProfileChange, DesktopProfileRoute } from './desktop-profile'
+import type { LaunchFacts, RemoteLaunchTarget } from './feature-flags'
 import type { GatewayServiceBridge, GatewayServiceStatus } from './gateway-service-types'
 import type { HudModifierApi, HudModifierStatus } from './hud-modifier-types'
+import type { UserDeviceBridge } from './user-device/bridge-types'
 import { customWindowControlsEnabled } from './window-controls'
 
 // Which translucency the OS can back. Asked synchronously because the renderer
@@ -18,8 +20,36 @@ const translucencySupport = ipcRenderer.sendSync('reign:translucency:support')
 const hudWindowing = ipcRenderer.sendSync('reign:hud:windowing')
 const hudNativeDrag = hudWindowing?.nativeDrag === true
 
-const launchFlags: { localModels?: boolean; assumeFreshInstall?: boolean; launchId?: string } | undefined =
-  ipcRenderer.sendSync('reign:feature-flags')
+const REMOTE_KINDS = new Set<RemoteLaunchTarget['remoteKind']>(['cloud', 'ssh', 'url'])
+const REMOTE_AUTH_MODES = new Set<RemoteLaunchTarget['authMode']>(['oauth', 'ssh', 'token'])
+const nonEmpty = (v: unknown): v is string => typeof v === 'string' && v.length > 0
+
+function sanitizeRemoteLaunch(value: unknown): null | RemoteLaunchTarget {
+  if (!value || typeof value !== 'object') { return null }
+  const r = value as Record<string, unknown>
+  if (
+    typeof r.baseUrl !== 'string' ||
+    !nonEmpty(r.profile) ||
+    !nonEmpty(r.identityFingerprint) ||
+    (r.connectionId !== null && typeof r.connectionId !== 'string') ||
+    !REMOTE_KINDS.has(r.remoteKind as RemoteLaunchTarget['remoteKind']) ||
+    !REMOTE_AUTH_MODES.has(r.authMode as RemoteLaunchTarget['authMode'])
+  ) { return null }
+  return {
+    authMode: r.authMode as RemoteLaunchTarget['authMode'],
+    baseUrl: r.baseUrl,
+    connectionId: r.connectionId as null | string,
+    identityFingerprint: r.identityFingerprint,
+    ...(r.isCloud === true ? { isCloud: true } : {}),
+    profile: r.profile,
+    ...(nonEmpty(r.remoteHost) ? { remoteHost: r.remoteHost } : {}),
+    ...(nonEmpty(r.remoteProfile) ? { remoteProfile: r.remoteProfile } : {}),
+    remoteKind: r.remoteKind as RemoteLaunchTarget['remoteKind'],
+    ...(typeof r.sshPort === 'number' && Number.isInteger(r.sshPort) && r.sshPort > 0 ? { sshPort: r.sshPort } : {})
+  }
+}
+
+const launchFlags: Partial<LaunchFacts> | undefined = ipcRenderer.sendSync('reign:feature-flags')
 
 // Local, sanitized skin payload for the first renderer theme paint. This does
 // not wait on `gateway.ready`, so an unreachable remote primary cannot force
@@ -30,17 +60,35 @@ const localSkin = ipcRenderer.sendSync('reign:skin:local')
 // a preference set in another window or in this machine's Webapp paints at once.
 const uiPreferencesSnapshot = ipcRenderer.sendSync('reign:ui-preferences:snapshot')
 
+// Remember notifications even while the renderer is still booting with an old descriptor.
+const endedLogins = new Set<string>()
+const logoutListeners = new Set<(id: string) => void>()
+ipcRenderer.on('reign:remote-logout', (_event, id) => {
+  endedLogins.add(id)
+  logoutListeners.forEach(listener => listener(id))
+})
+
 contextBridge.exposeInMainWorld('reignDesktop', {
+  onRemoteLogout: callback => {
+    endedLogins.forEach(id => callback(id))
+    logoutListeners.add(callback)
+
+    return () => logoutListeners.delete(callback)
+  },
   glassSupported: translucencySupport?.glass === true,
   translucencySupported: translucencySupport?.translucency === true,
   // Launch-flag fact: the app was started with --local, so the renderer may
   // show the local-models surfaces. Static for the window's lifetime.
   localModelsEnabled: launchFlags?.localModels === true,
+  remoteOnlyBackend: launchFlags?.remoteOnlyBackend === true,
   // Dev-only launch fact: an unpackaged app started with --fresh-install, so
   // onboarding treats this launch as a fresh install. Always false when packaged.
   assumeFreshInstall: launchFlags?.assumeFreshInstall === true,
   // This app launch's id: the same in every window until the app quits.
   launchId: typeof launchFlags?.launchId === 'string' ? launchFlags.launchId : undefined,
+  // The profile this machine serves the window's first connection as, before that connection exists.
+  localProfile: typeof launchFlags?.localProfile === 'string' ? launchFlags.localProfile : null,
+  remoteLaunch: sanitizeRemoteLaunch(launchFlags?.remoteLaunch),
   localSkin: localSkin && typeof localSkin === 'object' ? localSkin : null,
   uiPreferences: {
     snapshot: uiPreferencesSnapshot && typeof uiPreferencesSnapshot === 'object' ? uiPreferencesSnapshot : null,
@@ -58,8 +106,11 @@ contextBridge.exposeInMainWorld('reignDesktop', {
   getEmbedHostOrigin: () => ipcRenderer.invoke('reign:embed-host:origin'),
   // Registry-scoped backend resolution: { connectionId, profile } → descriptor.
   getConnectionFor: payload => ipcRenderer.invoke('reign:connection:for', payload).then(unwrapCloudSignInIpc),
-  getProfileRoutes: profiles => ipcRenderer.invoke('reign:plugin-profile-routes', profiles),
-  revalidateConnection: () => ipcRenderer.invoke('reign:connection:revalidate'),
+  getProfileRoutes: (profiles, connectionId) =>
+    ipcRenderer.invoke('reign:plugin-profile-routes', profiles, connectionId),
+  relayOwnerId: () => ipcRenderer.invoke('reign:relay-owner-id'),
+  revalidateConnection: (opts?: { connectionId?: null | string; force?: boolean; primary?: boolean }) =>
+    ipcRenderer.invoke('reign:connection:revalidate', opts),
   getGatewayWsUrl: (profile, options) =>
     ipcRenderer
       .invoke('reign:gateway:ws-url', profile, options?.wake ? { wake: true } : undefined)
@@ -71,6 +122,15 @@ contextBridge.exposeInMainWorld('reignDesktop', {
   getPluginWsUrl: payload => ipcRenderer.invoke('reign:plugin:ws-url', payload),
   // Union agent roster across every registered connection.
   getAgentRoster: () => ipcRenderer.invoke('reign:agents:roster'),
+  // Main → renderer: a source the last enumeration deferred can now be enumerated (a cold-start
+  // Reign Cloud listing resolved and named the machine awake), so a mounted roster re-pulls now
+  // instead of waiting for a window focus. Carries no payload: nothing in the registry changed.
+  onAgentRosterChanged: callback => {
+    const listener = () => callback()
+    ipcRenderer.on('reign:agents:roster-changed', listener)
+
+    return () => ipcRenderer.removeListener('reign:agents:roster-changed', listener)
+  },
   openSessionWindow: (sessionId, opts) => ipcRenderer.invoke('reign:window:openSession', sessionId, opts),
   openSessionInTerminal: (sessionId, opts) => ipcRenderer.invoke('reign:window:openInTerminal', sessionId, opts),
   openWindow: (options?: DesktopProfileRoute) => ipcRenderer.invoke('reign:window:openInstance', options),
@@ -255,6 +315,11 @@ contextBridge.exposeInMainWorld('reignDesktop', {
     // Main cannot invoke the primary renderer, so it receives this ack (#85590).
     ackSubmit: (correlationId, result) => ipcRenderer.send('reign:quick-entry:ack', { correlationId, result }),
     dismiss: () => ipcRenderer.send('reign:quick-entry:dismiss'),
+    // Quick window only: other apps' windows by name, capture of the one picked,
+    // and dropping a captured image the user removed before sending.
+    listWindows: () => ipcRenderer.invoke('reign:quick-entry:windows'),
+    captureWindow: choiceId => ipcRenderer.invoke('reign:quick-entry:capture-window', choiceId),
+    releaseWindow: attachmentId => ipcRenderer.invoke('reign:quick-entry:release-window', attachmentId),
     // Primary renderer → main → quick window: gateway connection state + the
     // recent-session options the target picker offers. Main caches the latest
     // payload so a freshly spawned quick window starts from truth.
@@ -292,6 +357,7 @@ contextBridge.exposeInMainWorld('reignDesktop', {
   },
   getBootProgress: () => ipcRenderer.invoke('reign:boot-progress:get'),
   getConnectionConfig: profile => ipcRenderer.invoke('reign:connection-config:get', profile),
+  transferSource: profile => ipcRenderer.invoke('reign:transfer-source', profile),
   saveConnectionConfig: payload => ipcRenderer.invoke('reign:connection-config:save', payload),
   applyConnectionConfig: payload => ipcRenderer.invoke('reign:connection-config:apply', payload),
   testConnectionConfig: payload => ipcRenderer.invoke('reign:connection-config:test', payload),
@@ -379,13 +445,14 @@ contextBridge.exposeInMainWorld('reignDesktop', {
   claimStartupLatency: () => ipcRenderer.invoke('reign:startup-latency:claim'),
   requestMicrophoneAccess: () => ipcRenderer.invoke('reign:requestMicrophoneAccess'),
   readWindowBelow: () => ipcRenderer.invoke('reign:window:readBelow'),
-  readFileDataUrl: filePath => ipcRenderer.invoke('reign:readFileDataUrl', filePath),
+  readFileDataUrl: (filePath, mode) => ipcRenderer.invoke('reign:readFileDataUrl', filePath, mode),
   readFileDataUrlForAttach: filePath => ipcRenderer.invoke('reign:readFileDataUrlForAttach', filePath),
+  uploadLocalFile: request => ipcRenderer.invoke('reign:uploadLocalFile', request).then(unwrapCloudSignInIpc),
   dataUrlReadMax: {
     get: () => ipcRenderer.invoke('reign:data-url-read-max:get'),
     set: maxMb => ipcRenderer.invoke('reign:data-url-read-max:set', maxMb)
   },
-  readFileText: filePath => ipcRenderer.invoke('reign:readFileText', filePath),
+  readFileText: (filePath, options) => ipcRenderer.invoke('reign:readFileText', filePath, options),
   readPluginSource: (filePath: string) => ipcRenderer.invoke('reign:readPluginSource', filePath),
   selectPaths: options => ipcRenderer.invoke('reign:selectPaths', options),
   selectSavePath: options => ipcRenderer.invoke('reign:selectSavePath', options),
@@ -416,7 +483,8 @@ contextBridge.exposeInMainWorld('reignDesktop', {
       return ''
     }
   },
-  normalizePreviewTarget: (target, baseDir) => ipcRenderer.invoke('reign:normalizePreviewTarget', target, baseDir),
+  normalizePreviewTarget: (target, baseDir, mode) =>
+    ipcRenderer.invoke('reign:normalizePreviewTarget', target, baseDir, mode),
   watchPreviewFile: url => ipcRenderer.invoke('reign:watchPreviewFile', url),
   watchDirectory: dir => ipcRenderer.invoke('reign:watchDirectory', dir),
   stopPreviewFileWatch: id => ipcRenderer.invoke('reign:stopPreviewFileWatch', id),
@@ -467,6 +535,20 @@ contextBridge.exposeInMainWorld('reignDesktop', {
 
     return () => ipcRenderer.removeListener('reign:f12-shortcut', listener)
   },
+  setArchiveUndoShortcutActive: active => ipcRenderer.send('reign:archiveUndoShortcutActive', Boolean(active)),
+  onUndoShortcut: callback => {
+    const listener = (_event: Electron.IpcRendererEvent, source?: 'menu') => callback(source)
+    ipcRenderer.on('reign:undo-shortcut', listener)
+
+    return () => ipcRenderer.removeListener('reign:undo-shortcut', listener)
+  },
+  setPreviewSelectAllActive: active => ipcRenderer.send('reign:previewSelectAllActive', Boolean(active)),
+  onPreviewSelectAll: callback => {
+    const listener = () => callback()
+    ipcRenderer.on('reign:preview-select-all', listener)
+
+    return () => ipcRenderer.removeListener('reign:preview-select-all', listener)
+  },
   setPreviewShortcutActive: active => ipcRenderer.send('reign:previewShortcutActive', Boolean(active)),
   setPreviewGuestHidden: (webContentsId, hidden) =>
     ipcRenderer.send('reign:preview-guest-hidden', { webContentsId, hidden: Boolean(hidden) }),
@@ -494,6 +576,7 @@ contextBridge.exposeInMainWorld('reignDesktop', {
   },
   openPreviewInBrowser: url => ipcRenderer.invoke('reign:openPreviewInBrowser', url),
   reachPreviewUrl: url => ipcRenderer.invoke('reign:preview:reach', url),
+  getConnectionTarget: profile => ipcRenderer.invoke('reign:connection:target', profile),
   setActiveConnectionRoute: route => ipcRenderer.send('reign:connection:active-route', route),
   fetchLinkTitle: url => ipcRenderer.invoke('reign:fetchLinkTitle', url),
   resolveFavicon: url => ipcRenderer.invoke('reign:resolveFavicon', url),
@@ -526,6 +609,7 @@ contextBridge.exposeInMainWorld('reignDesktop', {
     }
   },
   revealLogs: () => ipcRenderer.invoke('reign:logs:reveal'),
+  takeCrashRecoveryNotices: () => ipcRenderer.invoke('reign:crash-notice:take'),
   getRecentLogs: () => ipcRenderer.invoke('reign:logs:recent'),
   // Fire-and-forget: persists a renderer error-boundary catch (with component
   // stack) to desktop.log so crashes survive the window (#79428).
@@ -538,6 +622,7 @@ contextBridge.exposeInMainWorld('reignDesktop', {
   desktopPluginsRoot: () => ipcRenderer.invoke('reign:fs:desktopPluginsRoot'),
   reconcileDesktopPlugins: async () => (await ipcRenderer.invoke('reign:fs:reconcileDesktopPlugins')).published,
   reconcileDesktopPluginsReport: () => ipcRenderer.invoke('reign:fs:reconcileDesktopPlugins'),
+  adoptDesktopHalf: payload => ipcRenderer.invoke('reign:fs:adoptDesktopHalf', payload),
   logsRoot: (profile?: string) => ipcRenderer.invoke('reign:fs:logsRoot', profile),
   renamePath: (targetPath, newName) => ipcRenderer.invoke('reign:fs:rename', targetPath, newName),
   writeTextFile: (filePath, content) => ipcRenderer.invoke('reign:fs:writeText', filePath, content),
@@ -605,20 +690,27 @@ contextBridge.exposeInMainWorld('reignDesktop', {
     }
   },
   userDevice: {
+    ...(launchFlags?.remoteOnlyBackend === true
+      ? {
+          ripgrep: (action: string) => ipcRenderer.invoke('reign:light-ripgrep', action),
+          tools: (action: string) => ipcRenderer.invoke('reign:light-tools', action)
+        }
+      : {}),
     state: () => ipcRenderer.invoke('reign:user-device:state'),
-    setMode: mode => ipcRenderer.invoke('reign:user-device:set-mode', mode),
-    authorize: params => ipcRenderer.invoke('reign:user-device:authorize', params),
-    grant: (sessionId, scope) => ipcRenderer.invoke('reign:user-device:grant', sessionId, scope),
-    exec: params => ipcRenderer.invoke('reign:user-device:exec', params),
-    cancel: params => ipcRenderer.invoke('reign:user-device:cancel', params),
-    release: params => ipcRenderer.invoke('reign:user-device:release', params),
+    setMode: (...args) => ipcRenderer.invoke('reign:user-device:set-mode', ...args),
+    forgetAgent: (agent, renamedTo) => ipcRenderer.invoke('reign:user-device:forget-agent', agent, renamedTo),
+    authorize: (params, agent, consented) =>
+      ipcRenderer.invoke('reign:user-device:authorize', params, agent, consented === true),
+    exec: (params, agent) => ipcRenderer.invoke('reign:user-device:exec', params, agent),
+    cancel: (params, agent) => ipcRenderer.invoke('reign:user-device:cancel', params, agent),
+    release: (params, agent) => ipcRenderer.invoke('reign:user-device:release', params, agent),
     onChanged: callback => {
       const listener = (_event, payload) => callback(payload)
       ipcRenderer.on('reign:user-device:changed', listener)
 
       return () => ipcRenderer.removeListener('reign:user-device:changed', listener)
     }
-  },
+  } satisfies UserDeviceBridge,
   onClosePreviewRequested: callback => {
     const listener = () => callback()
     ipcRenderer.on('reign:close-preview-requested', listener)
@@ -626,7 +718,14 @@ contextBridge.exposeInMainWorld('reignDesktop', {
     return () => ipcRenderer.removeListener('reign:close-preview-requested', listener)
   },
   onPreviewNav: callback => {
-    const listener = (_event, command) => callback(command)
+    const listener = (_event, command, requestId?: unknown) => {
+      const claimed = callback(command) === true
+
+      if (typeof requestId === 'number') {
+        ipcRenderer.send('reign:preview-nav-result', requestId, claimed)
+      }
+    }
+
     ipcRenderer.on('reign:preview-nav', listener)
 
     return () => ipcRenderer.removeListener('reign:preview-nav', listener)
@@ -669,6 +768,7 @@ contextBridge.exposeInMainWorld('reignDesktop', {
   },
   probePluginRepo: payload => ipcRenderer.invoke('reign:plugin:probe', payload),
   installDesktopPlugin: payload => ipcRenderer.invoke('reign:plugin:installDesktop', payload),
+  followDesktopHalf: payload => ipcRenderer.invoke('reign:plugin:followDesktopHalf', payload),
   removeDesktopPlugin: payload => ipcRenderer.invoke('reign:plugin:removeDesktop', payload),
   onWindowStateChanged: callback => {
     const listener = (_event, payload) => callback(payload)

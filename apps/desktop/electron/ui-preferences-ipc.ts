@@ -18,6 +18,10 @@ export function registerMachineUiPreferences(
       onChange(snapshot)
 
       for (const window of BrowserWindow.getAllWindows()) {
+        if (window.isDestroyed() || window.webContents.isDestroyed()) {
+          continue
+        }
+
         window.webContents.send('reign:ui-preferences:changed', snapshot)
       }
     }

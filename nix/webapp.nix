@@ -8,6 +8,7 @@ reignNpmLib.buildPnpmPackage {
     "apps/desktop"
     "apps/shared"
     "scripts/build/webapp.mjs"
+    "scripts/build/startup-chunks.mjs"
     "scripts/build/node-deps.mjs"
     "scripts/build/node-deps-lock.mjs"
     "scripts/build/node-deps-heartbeat.mjs"

@@ -260,3 +260,62 @@ def test_reign_exported_scratch_tmp_is_not_the_test_temp_root(tmp_path):
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert "1 passed" in result.stdout
+
+
+def test_a_reign_rooted_pythonpath_entry_is_reign_owned(tmp_path):
+    """Ownership is by provenance: an entry under a guarded Reign root is Reign', one outside it is the
+    developer's, and this checkout is never Reign' even when the default install put it under the home."""
+    from tests.conftest import PROJECT_ROOT, _reign_exported_pythonpath
+
+    home = tmp_path / "home"
+    install = home / "installs" / "0123456789abcdef" / "reign"
+    install.mkdir(parents=True)
+    developer = tmp_path / "developer" / "lib"
+    developer.mkdir(parents=True)
+    entries = [str(install), str(developer), str(PROJECT_ROOT)]
+    assert _reign_exported_pythonpath(entries, [home]) == [str(install)]
+    assert _reign_exported_pythonpath(entries, []) == []
+
+
+def test_the_guarded_root_itself_stays_on_pythonpath(tmp_path):
+    """``scripts/run_tests.sh`` exports ``PYTHONPATH=~/.reign`` with ``PYTEST_PLUGINS=pytest_live_guard``
+    when the developer has that guard; a child pytest of any test inherits both and must still import it."""
+    from tests.conftest import _reign_exported_pythonpath
+
+    home = tmp_path / "home"
+    home.mkdir()
+    assert _reign_exported_pythonpath([str(home)], [home]) == []
+
+
+def test_reign_exported_pythonpath_is_not_the_test_search_path(tmp_path):
+    """A Reign-hosted shell exports its own install on PYTHONPATH so its interpreter can import the
+    installed copy. Handed to pytest, those entries shadow the checkout for every child of a test and put
+    reads of the guarded home on the import path, where the tripwire's ``TEST BUG: file I/O against the REAL
+    reign home`` reads as a product bug. The conftest drops Reign' entries and keeps the developer's."""
+    home = tmp_path / "home"
+    install = home / "installs" / "0123456789abcdef" / "reign"
+    install.mkdir(parents=True)
+    developer = tmp_path / "developer" / "lib"
+    developer.mkdir(parents=True)
+    probe = tmp_path / "test_probe.py"
+    probe.write_text(textwrap.dedent(f"""
+        import os
+        import sys
+
+        def test_only_the_developer_entry_survives():
+            assert {str(install)!r} not in os.environ.get("PYTHONPATH", "").split(os.pathsep)
+            assert {str(developer)!r} in os.environ.get("PYTHONPATH", "").split(os.pathsep)
+            assert {str(install)!r} not in sys.path
+        """), encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+    # Append, don't replace: the runner may export ``~/.reign`` for the PYTEST_PLUGINS env keeps.
+    inherited = [entry for entry in os.environ.get("PYTHONPATH", "").split(os.pathsep) if entry]
+    env.update(REIGN_HOME=str(home), PYTHONPATH=os.pathsep.join([str(install), str(developer), *inherited]))
+    result = subprocess.run(
+        [sys.executable, "-m", "pytest", "-p", "tests.conftest", "-p", "no:cacheprovider", "-q", str(probe)],
+        cwd=PROJECT_ROOT, env=env, capture_output=True, text=True, timeout=120,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "1 passed" in result.stdout
+    assert "dropped Reign-owned PYTHONPATH entries" in result.stdout

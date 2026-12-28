@@ -2,7 +2,7 @@
 
 > **Bundled with Reign.** Originally authored by [@PCinkusz](https://github.com/PCinkusz) at https://github.com/PCinkusz/hermes-achievements — vendored into `plugins/reign-achievements/` so it ships with the dashboard out-of-the-box and stays in lockstep with Reign feature changes. Upstream repo remains the staging ground for new badges and UI iteration.
 >
-> When Reign is installed via the install script or cloned from source, this plugin auto-registers as a dashboard tab on first `reign dashboard` launch. No separate install step. See [Built-in Plugins → reign-achievements](../../website/docs/user-guide/features/built-in-plugins.md) in the main docs.
+> When Reign is installed via the install script or cloned from source, this plugin auto-registers as a dashboard tab on first `reign dashboard` launch. No separate install step. See [Built-in Plugins → reign-achievements](../../apps/docs/content/en/user-guide/features/built-in-plugins.md) in the main docs.
 
 Achievement system for the Reign Dashboard: collectible, tiered badges generated from real local Reign session history.
 

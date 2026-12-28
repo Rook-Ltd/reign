@@ -86,46 +86,11 @@ def test_terminal_execution_emission_flushes_and_failures_are_fail_open(monkeypa
 
     assert calls == [("emit", "completed"), ("flush", 1.0)]
 
-def test_registered_observable_metric_names_cover_snapshot_metrics(monkeypatch):
-    """Every gauge emitted in the runtime snapshot must also be registered in the
-    observable-gauge metric_names list, or the OTLP exporter never observes it.
-
-    This asserts the vocabulary-registration invariant documented in
-    website/docs/developer-guide/gateway-monitoring.md: an emitted-but-unregistered gauge is
-    silently dropped. Regression guard for background_work / cron additions.
-    """
+def test_registered_observable_metric_names_cover_snapshot_metrics():
+    """An emitted gauge missing from the registered names is silently dropped by the OTLP exporter."""
     from agent.monitoring import gateway_health_export
 
-    # Build a representative snapshot (gateway + cron + background_work) without
-    # a live gateway by stubbing the gateway snapshot to the real metric names.
-    class _M:
-        def __init__(self, name):
-            self.name = name
-            self.value = 0
-            self.attributes = {}
-
-    gateway_snapshot = type("S", (), {"metrics": [
-        _M("reign.gateway.up"), _M("reign.gateway.active_agents"),
-        _M("reign.gateway.busy"), _M("reign.gateway.drainable"),
-        _M("reign.gateway.restart_requested"),
-        _M("reign.platform.up"), _M("reign.platform.degraded"),
-    ]})()
-    cron_snapshot = type("S", (), {"metrics": [
-        _M("reign.cron.scheduler.heartbeat_age_seconds"),
-        _M("reign.cron.scheduler.last_success_age_seconds"),
-        _M("reign.cron.scheduler.catch_up_occurrences"),
-        _M("reign.cron.jobs.enabled"), _M("reign.cron.jobs.running"),
-        _M("reign.cron.jobs.overdue"),
-        _M("reign.cron.store.writable"), _M("reign.cron.store.skipped_runs"),
-    ]})()
-    monkeypatch.setattr(gateway_health_export, "_read_gateway_snapshot", lambda config: gateway_snapshot)
-    monkeypatch.setattr(gateway_health_export, "_read_cron_snapshot", lambda: cron_snapshot)
-
     snapshot_names = {m.name for m in gateway_health_export._read_runtime_snapshot({}).metrics}
-
-    registered = set(gateway_health_export._OBSERVABLE_METRIC_NAMES)
-
-    # The memory-health reader runs for real here (sandboxed home: no ledger files yet).
-    assert {"reign.gateway.previous_exit", "reign.gateway.memory_pressure"} <= snapshot_names
-    missing = snapshot_names - registered
-    assert not missing, f"gauges emitted but NOT registered in metric_names (will be silently dropped): {sorted(missing)}"
+    assert {"reign.gateway.up", "reign.cron.jobs.enabled", "reign.gateway.previous_exit"} <= snapshot_names
+    missing = snapshot_names - set(gateway_health_export._OBSERVABLE_METRIC_NAMES)
+    assert not missing, f"gauges emitted but not registered: {sorted(missing)}"

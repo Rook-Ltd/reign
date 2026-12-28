@@ -17,6 +17,8 @@ import urllib.request
 from typing import Optional
 from urllib.parse import urlparse
 
+from reign_cli.urllib_security import open_credentialed_url
+
 _DEFAULT_PORTAL = "https://portal.nousresearch.com"
 
 # Docker-style adjective_noun names; the portal keys on row id, so collisions are harmless.
@@ -73,7 +75,7 @@ def _register_self_hosted_client(
         headers={"Authorization": f"Bearer {access_token}", "Content-Type": "application/json",
                  "Accept": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with open_credentialed_url(req, timeout=timeout) as resp:
             payload = json.loads(resp.read().decode())
     except urllib.error.HTTPError as exc:
         try:  # structured JSON errors: {error, error_description}
@@ -164,10 +166,15 @@ def cmd_dashboard_register(args) -> None:
     """Register a self-hosted dashboard OAuth client with Nous Portal."""
     from reign_cli.auth import AuthError, resolve_nous_access_token
     from reign_cli.config import is_managed, save_env_value
+    from reign_cli.hosting import hosted_by_nous_cloud
     # Managed installs get the client id stamped in by the orchestrator (save_env_value refuses).
     if is_managed():
         print("✗ `reign dashboard register` is not available in a managed/hosted install.\n"
               "  The dashboard OAuth client is provisioned by the hosting platform.")
+        sys.exit(1)
+    if hosted_by_nous_cloud():
+        print("✗ `reign dashboard register` is not available on Reign Cloud.\n"
+              "  The dashboard OAuth client is provisioned by Reign Cloud.")
         sys.exit(1)
 
     try:

@@ -70,7 +70,7 @@ EXCLUDED: tuple[tuple[str, str, str], ...] = (
     ("reign_cli/gateway.py", 'stop_mark = installation_command(project_root, module="gateway.systemd_stop_mark",', PERSISTED),
     ("reign_cli/gateway_connections_ssh_remote.py", 'raw=open(f"/proc/{{pid}}/cmdline","rb").read()', IDENTITY),
     ("reign_cli/gateway_launchd.py", 'module="reign_cli.stderr_timestamp", python=_gw().get_python_path())', PERSISTED),
-    ("reign_cli/gateway_windows.py", 'argv = [python_exe, "-m", "reign_cli.main"]', PERSISTED),
+    ("reign_cli/gateway_windows.py", 'argv = list(program or (python_exe, "-m", "reign_cli.main"))', PERSISTED),
     ("reign_cli/linux_desktop_entry.py", 'argv = [interpreter, "-m", "reign_cli.main", *_desktop_argv_tail(project_root)]', PERSISTED),
     ("reign_cli/main_dashboard.py", "if cmdline is not None and _norm(list(cmdline)) == _norm(argv):", IDENTITY),
     ("reign_cli/main_desktop.py", "return release_dir in Path(proc.exe()).resolve().parents", IDENTITY),

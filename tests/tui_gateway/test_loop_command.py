@@ -25,8 +25,7 @@ def reign_home(tmp_path, monkeypatch):
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     monkeypatch.setenv("REIGN_HOME", str(home))
 
-    from reign_cli import goals
-
+    from reign_cli.goals import manager as goals
     goals._DB_CACHE.clear()
     yield home
     goals._DB_CACHE.clear()

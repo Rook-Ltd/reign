@@ -1,7 +1,7 @@
 # Configuration, Toolsets & Voice
 
 Edit with `reign config edit` or `reign config set section.key value`.
-Full reference: https://hermes-agent.nousresearch.com/docs/user-guide/configuration
+Full reference: https://hermesagent.com/docs/user-guide/configuration
 
 ### Config Sections (most-used keys)
 

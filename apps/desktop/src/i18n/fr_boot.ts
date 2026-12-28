@@ -4,6 +4,8 @@ import type { TranslationOverrides } from './define-locale'
 export const frBoot = {
   boot: {
     ready: 'Reign Desktop est prêt',
+    loadingDesktopHeadline: 'Chargement de l’app de bureau…',
+    loadingSubtitle: 'Elle s’ouvre ici dès que votre agent est prêt. Cela peut prendre un moment.',
     desktopBootFailedWithMessage: message => `Échec du démarrage : ${message}`,
     steps: {
       connectingGateway: 'Connexion au gateway desktop',
@@ -16,6 +18,7 @@ export const frBoot = {
     // Les textes de démarrage de la Webapp : un onglet de navigateur ne nomme pas l’app de bureau (lib/boot-copy).
     webapp: {
       ready: 'Reign est prêt',
+      loadingHeadline: 'Chargement de l’app web…',
       steps: {
         startingConnection: 'Démarrage de la connexion',
         startingReign: 'Démarrage de Reign…'
@@ -46,7 +49,9 @@ export const frBoot = {
       diskFull: "Le disque est plein ; Reign n'a donc pas pu démarrer.",
       portInUse: 'Un autre programme utilise le port réseau nécessaire à Reign.',
       installMissing:
-        "Une partie de l'installation de Reign est manquante. Choisissez Réparer l'installation pour la restaurer."
+        "Une partie de l'installation de Reign est manquante. Choisissez Réparer l'installation pour la restaurer.",
+      savedState:
+        "Cette version de Reign ne peut pas lire une partie de votre travail enregistré ; elle n'a donc pas démarré."
     },
     failure: {
       title: "Reign n'a pas pu démarrer",
@@ -63,6 +68,9 @@ export const frBoot = {
       back: 'Retour',
       openLogs: 'Ouvrir les journaux',
       repairHint: "La réparation relance l'installateur et peut prendre quelques minutes sur une machine neuve.",
+      savedStateGuide: 'Ouvrir le guide de récupération',
+      savedStateHint:
+        "Si vous êtes récemment revenu à une version plus ancienne de Reign, réinstallez la plus récente. Sinon, suivez le guide pour restaurer vos conversations d'avant la mise à jour.",
       remoteSignInHint: signInLabel =>
         `Déconnecte la session navigateur distante enregistrée, puis ouvre ${signInLabel}. Utilisez le gateway local pour passer au backend intégré.`,
       signOutAndSignIn: 'Se déconnecter et se reconnecter',

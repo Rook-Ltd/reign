@@ -1,10 +1,25 @@
-#!/command/with-contenv sh
+#!/command/with-contenv /bin/sh
 # shellcheck shell=sh
 # Dashboard service. Always declared so s6 has a supervised slot; if
 # REIGN_DASHBOARD isn't truthy the run script exits cleanly and the
 # companion finish script returns 125 (s6's "permanent failure, do
 # not restart" marker), so s6-svstat reports the slot as down. See
 # also docker/s6-rc.d/dashboard/finish.
+
+# Runs as root: resolve commands from system directories only. The dashboard
+# gets the inherited PATH with the reign user's ~/.local/bin back after the venv bin and
+# resolves `reign` after the drop.
+reign_path=":${PATH:-/opt/reign/bin:/opt/reign/.venv/bin:/usr/local/bin:/usr/bin:/bin}:"
+case "$reign_path" in
+    *:/opt/data/.local/bin:*) ;;
+    *:/opt/reign/.venv/bin:*)
+        reign_path="${reign_path%%:/opt/reign/.venv/bin:*}:/opt/reign/.venv/bin:/opt/data/.local/bin:${reign_path#*:/opt/reign/.venv/bin:}" ;;
+    *) reign_path=":/opt/data/.local/bin$reign_path" ;;
+esac
+reign_path="${reign_path#:}"
+reign_path="${reign_path%:}"
+PATH=/command:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
 
 case "${REIGN_DASHBOARD:-}" in
     1|true|TRUE|True|yes|YES|Yes) ;;
@@ -52,6 +67,7 @@ esac
 # dashboard may retire itself, between sessions, once a dependency rebuild leaves it pinning a
 # generation the install no longer selects. A foreground `reign dashboard` never does.
 # Skip the drop when already non-root.
-[ "$(id -u)" = 0 ] || exec reign dashboard --host "$dash_host" --port "$dash_port" --no-open --external-supervisor
-exec s6-setuidgid reign reign dashboard \
-    --host "$dash_host" --port "$dash_port" --no-open --external-supervisor
+[ "$(/usr/bin/id -u)" = 0 ] || exec /usr/bin/env PATH="$reign_path" \
+    reign dashboard --host "$dash_host" --port "$dash_port" --no-open --external-supervisor
+exec /command/s6-setuidgid reign /usr/bin/env PATH="$reign_path" \
+    reign dashboard --host "$dash_host" --port "$dash_port" --no-open --external-supervisor

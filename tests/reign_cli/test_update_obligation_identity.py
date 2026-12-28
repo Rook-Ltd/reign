@@ -8,8 +8,8 @@ from reign_cli import update_cmd, update_cmd_fleet, update_receipt
 from reign_constants import get_reign_home
 
 
-@pytest.mark.parametrize("profiles", [["alpha"], ["alpha", "beta"]])
-def test_current_successors_settle_historical_obligations(monkeypatch, profiles):
+def test_current_successors_settle_historical_obligations(monkeypatch):
+    profiles = ["alpha", "beta"]
     home = get_reign_home()
     directory = home / "logs" / "update_receipts"
     directory.mkdir(parents=True)

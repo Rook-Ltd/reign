@@ -35,10 +35,11 @@ def _migrate_profile_config_if_outdated(profile_dir: Path) -> None:
     with contextlib.suppress(Exception):
         from reign_constants import reset_reign_home_override, set_reign_home_override
         from reign_cli.config import check_config_version, migrate_config
+        from reign_cli.config_migrations import migration_due
         token = set_reign_home_override(str(profile_dir))
         try:
             current_ver, latest_ver = check_config_version()
-            if current_ver < latest_ver:
+            if migration_due(current_ver, latest_ver):
                 migrate_config(interactive=False, quiet=True)
         finally:
             reset_reign_home_override(token)

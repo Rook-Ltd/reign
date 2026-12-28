@@ -19,7 +19,7 @@ from typing import Callable
 #: say the same.
 DASHBOARD_DEPRECATION = (
     "`reign dashboard` is deprecated: the gateway's Webapp (`reign webapp`) and Reign Desktop replace it. "
-    "See what a move would do with `reign gateway migrate --backends --apply --dry-run`.")
+    "See what a move would do with `reign gateway migrate --backends`.")
 SERVE_DEPRECATION = (
     "`reign serve` is deprecated as a way to host chats: the gateway is the supported backend for Reign "
     "Desktop, the Webapp and the mobile apps.")

@@ -49,9 +49,29 @@ if [ ! -x "$REAL" ]; then
     exit 127
 fi
 
+# PATH for the reign CLI: the caller's PATH plus the reign user's
+# ~/.local/bin (profile aliases, pip --user, uv tool) after the venv bin. That
+# directory is on the reign-writable volume, so it is never handed to a
+# process that keeps root.
+reign_path=":${PATH:-/opt/reign/bin:/opt/reign/.venv/bin:/usr/local/bin:/usr/bin:/bin}:"
+case "$reign_path" in
+    *:/opt/data/.local/bin:*) ;;
+    *:/opt/reign/.venv/bin:*)
+        reign_path="${reign_path%%:/opt/reign/.venv/bin:*}:/opt/reign/.venv/bin:/opt/data/.local/bin:${reign_path#*:/opt/reign/.venv/bin:}" ;;
+    *) reign_path=":/opt/data/.local/bin$reign_path" ;;
+esac
+reign_path="${reign_path#:}"
+reign_path="${reign_path%:}"
+
 # Already non-root? Just exec the real binary. This is the hot path for
 # supervised processes (uid 10000) and for `docker exec --user reign`.
-if [ "$(id -u)" != "0" ]; then
+# id by absolute path: this branch decides whether the drop below happens.
+if [ "$(/usr/bin/id -u)" != "0" ]; then
+    # A supervised gateway's run script already set its PATH (an extra_env PATH as given).
+    if [ -z "${REIGN_S6_SUPERVISED_CHILD:-}" ]; then
+        PATH="$reign_path"
+        export PATH
+    fi
     exec "$REAL" "$@"
 fi
 
@@ -84,4 +104,4 @@ fi
 # fail with EACCES. Mirrors main-wrapper.sh.
 export HOME=/opt/data
 
-exec "$S6_SUID" reign "$REAL" "$@"
+exec "$S6_SUID" reign /usr/bin/env PATH="$reign_path" "$REAL" "$@"

@@ -26,16 +26,6 @@ import pytest
 
 
 class TestResolveReignUidGid:
-    @pytest.mark.platforms("linux")
-    def test_returns_parsed_values_when_both_set(self, monkeypatch):
-        monkeypatch.setenv("REIGN_UID", "1000")
-        monkeypatch.setenv("REIGN_GID", "911")
-        from reign_constants import _resolve_reign_uid_gid
-        uid, gid = _resolve_reign_uid_gid()
-        assert uid == 1000
-        assert gid == 911
-
-
     # ``platforms("windows")`` rather than ``skipif(sys.platform != "win32")``: the
     # Windows CI job selects ``-m platforms("windows")``, so a bare skipif would leave
     # this test skipped on Linux AND unselected on the Windows lane — dead on

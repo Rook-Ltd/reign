@@ -4,6 +4,8 @@ import type { TranslationOverrides } from './define-locale'
 export const deBoot = {
   boot: {
     ready: 'Reign Desktop ist bereit',
+    loadingDesktopHeadline: 'Desktop-App wird geladen…',
+    loadingSubtitle: 'Sie öffnet sich hier, sobald Ihr Agent bereit ist. Das kann einen Moment dauern.',
     desktopBootFailedWithMessage: message => `Desktop-Start fehlgeschlagen: ${message}`,
     steps: {
       connectingGateway: 'Live-Desktop-Gateway wird verbunden',
@@ -16,6 +18,7 @@ export const deBoot = {
     // Die Boot-Texte der Webapp: ein Browser-Tab nennt nicht die Desktop-App (lib/boot-copy).
     webapp: {
       ready: 'Reign ist bereit',
+      loadingHeadline: 'Web-App wird geladen…',
       steps: {
         startingConnection: 'Verbindung wird gestartet',
         startingReign: 'Reign wird gestartet…'
@@ -46,7 +49,9 @@ export const deBoot = {
       diskFull: 'Die Festplatte ist voll, deshalb konnte Reign nicht starten.',
       portInUse: 'Ein anderes Programm verwendet den Netzwerkport, den Reign braucht.',
       installMissing:
-        'Ein Teil der Reign-Installation fehlt. Wählen Sie „Installation reparieren“, um sie wiederherzustellen.'
+        'Ein Teil der Reign-Installation fehlt. Wählen Sie „Installation reparieren“, um sie wiederherzustellen.',
+      savedState:
+        'Diese Version von Reign kann einen Teil Ihrer gespeicherten Arbeit nicht lesen und wurde deshalb nicht gestartet.'
     },
     failure: {
       title: 'Reign konnte nicht gestartet werden',
@@ -64,6 +69,9 @@ export const deBoot = {
       openLogs: 'Logs öffnen',
       repairHint:
         'Die Reparatur führt den Installer erneut aus und kann auf einem frischen Computer ein paar Minuten dauern.',
+      savedStateGuide: 'Anleitung zur Wiederherstellung öffnen',
+      savedStateHint:
+        'Wenn Sie kürzlich zu einer älteren Version von Reign gewechselt sind, installieren Sie die neuere wieder. Andernfalls stellen Sie Ihre Chats mit der Anleitung auf den Stand vor dem Update zurück.',
       remoteSignInHint: signInLabel =>
         `Meldet Sie von der gespeicherten Remote-Browser-Session ab und öffnet dann ${signInLabel}. Verwenden Sie das lokale Gateway, um stattdessen zum integrierten Backend zu wechseln.`,
       signOutAndSignIn: 'Abmelden & anmelden',

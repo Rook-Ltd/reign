@@ -788,6 +788,8 @@ post_replace:
   - files:
     - website/docs/user-guide/features/extending-the-dashboard.md
     - website/docs/user-guide/features/web-dashboard.md
+    - apps/docs/content/en/user-guide/features/extending-the-dashboard.md
+    - apps/docs/content/en/user-guide/features/web-dashboard.md
     replace:
     - plain: '**Reign Teal** (`default`) | Dark teal + cream'
       with: '**Rook** (`default`) | Near-black + sage, green glow'
@@ -826,6 +828,7 @@ post_replace:
       with: '\1"sherpa")'
   - files:
     - website/docs/user-guide/features/wake-word.md
+    - apps/docs/content/en/user-guide/features/wake-word.md
     replace:
     - plain: 'engine in this order: **openWakeWord → sherpa → Porcupine**.'
       with: 'engine in this order: **sherpa → openWakeWord → Porcupine**.'
@@ -1364,6 +1367,7 @@ post_replace:
       - "apps/desktop/electron/remote-lifecycle.ts"
       - "apps/desktop/src/i18n/*.ts"
       - "website/docs/**"
+      - "apps/docs/content/**"         # v1.1.0+: upstream moved the docs site to apps/docs
     replace:
       - plain: "https://hermes-agent.nousresearch.com/install.sh"
         with:  "https://raw.githubusercontent.com/rook-ltd/reign/main/scripts/install.sh"

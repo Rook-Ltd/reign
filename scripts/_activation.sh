@@ -92,6 +92,9 @@ reign_activation_current() {
     sentinel="${__REIGN_ACTIVATED//\\//}"
     stamps="${sentinel%/*}/inputs"
     [ -f "$stamps/.project-root" ] && [ -f "$stamps/.test-environment" ] || return 1
+    # Test environments are shared and reclaimed once no checkout selects them,
+    # so one this shell composed may be gone (or was never composed); then the shell is stale too.
+    [ -n "${__REIGN_TEST_PYTHON:-}" ] && [ -e "${__REIGN_TEST_PYTHON//\\//}" ] || return 1
     local owner="$repo" recorded
     recorded="$(< "$stamps/.project-root")"
     if command -v cygpath >/dev/null 2>&1; then
@@ -117,6 +120,12 @@ reign_activation_current() {
 reign_ensure_env() {
     local repo="$1" script
     reign_activation_current "$repo" && return 0
+    # An ordinary git command must not bootstrap into the implicit user home.
+    if [[ ${__REIGN_GIT_HOOK:-} == 1 ]] &&
+       [[ ${REIGN_HOME:-} != *[![:space:]]* || ${REIGN_RUNTIME_DIR:-} != *[![:space:]]* ]]; then
+        echo "git hook needs the Reign dev environment: run 'source ./activate' at the checkout root, then retry" >&2
+        return 1
+    fi
     reign_sync "$repo" || {
         echo "setup failed" >&2
         return 1

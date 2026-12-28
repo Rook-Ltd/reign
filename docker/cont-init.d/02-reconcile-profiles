@@ -1,4 +1,4 @@
-#!/command/with-contenv sh
+#!/command/with-contenv /bin/sh
 # shellcheck shell=sh
 # Container-boot reconciliation of per-profile gateway s6 services.
 #
@@ -22,6 +22,21 @@
 # which executes the slot's run/finish/log scripts as root.
 set -e
 
+# Runs as root: resolve commands from system directories only. The reconciler
+# itself gets the inherited PATH with the reign user's ~/.local/bin back after the venv bin
+# after the drop.
+reign_path=":${PATH:-/opt/reign/bin:/opt/reign/.venv/bin:/usr/local/bin:/usr/bin:/bin}:"
+case "$reign_path" in
+    *:/opt/data/.local/bin:*) ;;
+    *:/opt/reign/.venv/bin:*)
+        reign_path="${reign_path%%:/opt/reign/.venv/bin:*}:/opt/reign/.venv/bin:/opt/data/.local/bin:${reign_path#*:/opt/reign/.venv/bin:}" ;;
+    *) reign_path=":/opt/data/.local/bin$reign_path" ;;
+esac
+reign_path="${reign_path#:}"
+reign_path="${reign_path%:}"
+PATH=/command:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
 GATEWAY_SCANDIR=/run/reign-service
 
 if [ -L "$GATEWAY_SCANDIR" ]; then
@@ -33,5 +48,6 @@ chown reign:reign "$GATEWAY_SCANDIR"
 chmod 0755 "$GATEWAY_SCANDIR"
 
 # Skip the drop when already non-root.
-[ "$(id -u)" = 0 ] || exec /opt/reign/.venv/bin/python -m reign_cli.container_boot
-exec s6-setuidgid reign /opt/reign/.venv/bin/python -m reign_cli.container_boot
+[ "$(/usr/bin/id -u)" = 0 ] || exec /usr/bin/env PATH="$reign_path" /opt/reign/.venv/bin/python -m reign_cli.container_boot
+exec /command/s6-setuidgid reign /usr/bin/env PATH="$reign_path" \
+    /opt/reign/.venv/bin/python -m reign_cli.container_boot

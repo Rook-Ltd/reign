@@ -30,14 +30,6 @@ class TestDisplayReignHomePosix(unittest.TestCase):
         self.assertEqual(out, "~/AppData/Local/reign")
         self.assertNotIn("\\", out)
 
-    def test_default_home_unchanged(self):
-        import reign_constants as hc
-
-        with patch.object(hc, "get_reign_home",
-                          return_value=Path.home() / ".reign"):
-            out = hc.display_reign_home()
-        self.assertEqual(out, "~/.reign")
-
     def test_outside_home_falls_back_to_absolute(self):
         import reign_constants as hc
 

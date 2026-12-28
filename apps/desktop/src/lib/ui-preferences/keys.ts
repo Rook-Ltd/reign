@@ -26,11 +26,13 @@ const SHARED_KEYS: ReadonlySet<string> = new Set([
   'reign-desktop-user-themes-v1',
   'reign.desktop.backdrop.v1',
   'reign.desktop.chat-text-scale.v1',
+  'reign.desktop.edgeHoverReveal.v1',
   'reign.desktop.interfaceMode.v1',
   'reign.desktop.portalAccent.v1',
   'reign.desktop.portalArtwork.v1',
   'reign.desktop.portalDensity.v1',
   'reign.desktop.portalReadingWidth.v1',
+  'reign.desktop.portalSidebarStyle.v1',
   'reign.desktop.textDirection',
   'reign.desktop.translucency.v2',
   'reign.desktop.user-bubble-transparency.v1',
@@ -48,6 +50,7 @@ const SHARED_KEYS: ReadonlySet<string> = new Set([
   'reign.desktop.sidebarCardRows',
   'reign.desktop.sidebarGrouping',
   'reign.desktop.sidebarGrouping.allProfiles',
+  'reign.desktop.sidebarHideMessaging',
   'reign.desktop.sidebarRowMeta',
   'reign.desktop.sidebarShowAllSessions',
   'reign.desktop.sidebarShowArchived',
@@ -64,6 +67,7 @@ const SHARED_KEYS: ReadonlySet<string> = new Set([
   // Shell, panes and behaviour.
   'reign.desktop.alwaysExternalLinks.v1',
   'reign.desktop.capabilities.catalogCardView',
+  'reign.desktop.composerAutopredict.v1',
   'reign.desktop.composerPopout.enabled',
   'reign.desktop.composerPopout.gesturesEnabled',
   'reign.desktop.files.showIgnored',
@@ -85,6 +89,7 @@ const SHARED_KEYS: ReadonlySet<string> = new Set([
   // Sound and media.
   'reign.desktop.autoSpeakReplies',
   'reign.desktop.completionSoundVariantId',
+  'reign.desktop.completionSoundVolume',
   'reign.desktop.hapticsMuted',
   'reign.desktop.videoPlaybackSpeed',
   // Model picker.

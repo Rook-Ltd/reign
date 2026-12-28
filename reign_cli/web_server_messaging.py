@@ -236,8 +236,9 @@ _whatsapp_onboarding_sessions: dict[str, _WhatsAppOnboardingSession] = {}
 
 
 def _whatsapp_session_path() -> Path:
-    from reign_constants import get_reign_dir
-    return get_reign_dir("platforms/whatsapp/session", "whatsapp/session")
+    from reign_cli.home_layout import HomeLayout
+
+    return HomeLayout.active().whatsapp_session_dir
 
 
 _WHATSAPP_PAYLOAD_FIELDS = (
