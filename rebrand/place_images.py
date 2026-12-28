@@ -8,6 +8,10 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 G = ROOT / "brand" / "generated"
+# Docs site static images: Docusaurus kept them in website/static/img; upstream v1.1.0 moved the
+# docs to Fumadocs/Next.js in apps/docs (public/img). Use whichever this tree has.
+DOCS_IMG = next((d for d in (ROOT / "website/static/img", ROOT / "apps/docs/public/img") if d.is_dir()),
+                ROOT / "apps/docs/public/img")
 
 def png(src: Path, dst: Path, size: int):
     Image.open(src).convert("RGBA").resize((size, size), Image.LANCZOS).save(dst)
@@ -17,15 +21,15 @@ outline = G / "rook-mark-outline-1024.png"
 
 # README + docs banner / social
 shutil.copy(G / "banner.png", ROOT / "assets/banner.png")
-shutil.copy(G / "banner.png", ROOT / "website/static/img/reign-banner.png")
+shutil.copy(G / "banner.png", DOCS_IMG / "reign-banner.png")
 # Docs site logo + favicons (outline reads better small)
-png(mark, ROOT / "website/static/img/logo.png", 512)
-png(mark, ROOT / "website/static/img/apple-touch-icon.png", 180)
-png(outline, ROOT / "website/static/img/favicon-16x16.png", 16)
-png(outline, ROOT / "website/static/img/favicon-32x32.png", 32)
-shutil.copy(G / "favicon.ico", ROOT / "website/static/img/favicon.ico")
-shutil.copy(G / "rook-mark-outline.svg", ROOT / "website/static/img/favicon.svg")
-(ROOT / "website/static/img/nous-logo.png").unlink(missing_ok=True)
+png(mark, DOCS_IMG / "logo.png", 512)
+png(mark, DOCS_IMG / "apple-touch-icon.png", 180)
+png(outline, DOCS_IMG / "favicon-16x16.png", 16)
+png(outline, DOCS_IMG / "favicon-32x32.png", 32)
+shutil.copy(G / "favicon.ico", DOCS_IMG / "favicon.ico")
+shutil.copy(G / "rook-mark-outline.svg", DOCS_IMG / "favicon.svg")
+(DOCS_IMG / "nous-logo.png").unlink(missing_ok=True)
 # Web dashboard favicon (index.html declares it as svg+xml; ship an .ico anyway, browsers sniff)
 shutil.copy(G / "favicon.ico", ROOT / "web/public/favicon.ico")
 # Desktop app (Electron)
@@ -76,11 +80,11 @@ for rel in ("apps/desktop/assets/icon-dark.png", "apps/desktop/assets/icon-mac.p
             "apps/desktop/assets/icon.icon/Assets/art-dark.png",
             "apps/desktop/assets/icon.icon/Assets/mono.png"):
     place(lambda d: png(mark, d, 1024), ROOT / rel)
-place(lambda d: png(mark, d, 512), ROOT / "website/static/img/logo-dark.png")
+place(lambda d: png(mark, d, 512), DOCS_IMG / "logo-dark.png")
 for rel in ("apps/desktop/public/nous-girl.png", "apps/desktop/public/nous-girl-dark.png",
             "apps/bootstrap-installer/public/nous-girl.png"):
     if (ROOT / rel).exists():
         png(mark, ROOT / rel, 256)
-if (ROOT / "website/static/img/nous-logo-dark.png").exists():
-    png(mark, ROOT / "website/static/img/nous-logo-dark.png", 150)
+if (DOCS_IMG / "nous-logo-dark.png").exists():
+    png(mark, DOCS_IMG / "nous-logo-dark.png", 150)
 print("images placed")
