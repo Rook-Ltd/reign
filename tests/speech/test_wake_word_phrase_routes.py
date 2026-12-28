@@ -93,7 +93,7 @@ def test_a_phrase_differing_only_in_case_or_spacing_is_one_route(armed_by):
     assert wake_phrase_routes({"profile_routing": True}).routes == {"hey reign": "default", "hey work": "work"}
 
 
-@pytest.mark.parametrize("variant", ["hey \uff28ermes", "hey\u200breign", "hey\u00a0reign", "hey\u3000REIGN"])
+@pytest.mark.parametrize("variant", ["hey \uff32eign", "hey\u200breign", "hey\u00a0reign", "hey\u3000REIGN"])
 def test_compatibility_and_invisible_variants_are_the_same_phrase(variant):
     assert wake_phrase_key(variant) == "hey reign"
 

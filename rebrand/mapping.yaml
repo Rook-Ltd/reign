@@ -1085,6 +1085,16 @@ post_replace:
     replace:
       - plain: "  expect(productCurrent({ source, product: 'web', out })).toBe(false)\n}, 30_000)"
         with:  "  expect(productCurrent({ source, product: 'web', out })).toBe(false)\n}, 90_000)"
+  - files:                # the archive's exe follows the manifest's Executable (see the rule above)
+      - "tests/scripts/test_release_artifacts.py"
+    replace:
+      - plain: "archive.writestr('app/Reign.exe', b'commit-exe-bytes')"
+        with:  "archive.writestr('app/Reign Agent.exe', b'commit-exe-bytes')"
+  - files:                # a fullwidth-H "hey Hermes" escape is not renamed; use a fullwidth R
+      - "tests/speech/test_wake_word_phrase_routes.py"
+    replace:
+      - plain: '"hey \uff28ermes"'
+        with:  '"hey \\uff32eign"'
   - files:
       - "apps/desktop/scripts/local-pack-publish.test.mjs"
     replace:

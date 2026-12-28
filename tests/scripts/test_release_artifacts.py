@@ -157,7 +157,7 @@ def test_commit_claim_windows_record_accepts_underscore_and_legacy_plus_filename
     with zipfile.ZipFile(package, 'w') as archive:
         archive.writestr('AppxManifest.xml', manifest)
         archive.writestr('app/resources/install-stamp.json', json.dumps(stamp))
-        archive.writestr('app/Reign.exe', b'commit-exe-bytes')
+        archive.writestr('app/Reign Agent.exe', b'commit-exe-bytes')
     out = root / 'metadata-windows-x64.json'
     record('windows', 'x64', root, tag, commit, out, executable_version_probe=lambda _p: '26.1120.17.3138')
     metadata = json.loads(out.read_text(encoding='utf-8-sig'))
