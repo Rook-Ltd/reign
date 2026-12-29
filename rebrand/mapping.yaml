@@ -1150,6 +1150,16 @@ post_replace:
     replace:
       - plain: 'destination.replace("reign@", "reign-sandbox@")'
         with:  'destination.replace("hermes-agent@", "hermes-sandbox@")'
+  - files:                # ubuntu-latest (26.04) ships multi-call coreutils: a renamed copy of sleep needs argv[0] "sleep"
+      - "tests/reign_cli/test_windows_package_update_gateways.py"
+    replace:
+      - plain: "        procs.append(subprocess.Popen([str(folder / exe), str(seconds)], stdin=subprocess.DEVNULL))"
+        with:  "        # argv[0] stays \"sleep\": a multi-call coreutils (Ubuntu 26.04's) picks its program by that name.\n        procs.append(subprocess.Popen([\"sleep\", str(seconds)], executable=str(folder / exe), stdin=subprocess.DEVNULL))"
+  - files:                # ubuntu-latest (26.04) multi-call coreutils: a symlink to env named otherwise does not run env
+      - "tests/terminal_backends/test_plugin_shell_lifecycle.py"
+    replace:
+      - plain: "    (client_dir / \"session-only-client\").symlink_to(shutil.which(\"env\"))\n"
+        with:  "    # A wrapper, not a symlink: a multi-call coreutils (Ubuntu 26.04's) picks its program by argv[0].\n    (client_dir / \"session-only-client\").write_text(f'#!/bin/sh\\nexec {shutil.which(\"env\")} \"$@\"\\n')\n    (client_dir / \"session-only-client\").chmod(0o755)\n"
   - files:                # official-origin fixture: must match OFFICIAL_REPOSITORY (NousResearch) to be "official"
       - "tests/reign_cli/test_update_channel_root_scope.py"
       - "tests/reign_cli/test_update_check_track_metadata.py"
