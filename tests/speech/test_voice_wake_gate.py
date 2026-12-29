@@ -65,8 +65,8 @@ def test_policy_true_always_gates():
 
 
 def test_normalize_caps_at_two_words_and_dedupes():
-    assert normalize_wake_names(["  Reign bot ", "reign agent", "Reign"]) == [
-        "Reign",
+    assert normalize_wake_names(["  Reign Agent bot ", "reign agent", "Reign"]) == [
+        "Reign Agent",
         "Reign",
     ]
 

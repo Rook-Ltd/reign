@@ -261,7 +261,7 @@ def _profile_of(args: list[str]) -> Optional[str]:
 #: The ``reign dashboard`` / ``reign serve`` options and sub-actions that print or act and exit (their
 #: parsers: ``reign_cli/subcommands/dashboard.py``). A command line with one starts no server.
 _EXITS_WITHOUT_SERVING = ("--status", "--stop", "--help", "-h")
-_ACTIONS_WITHOUT_SERVING = ("register", "password")
+_ACTIONS_WITHOUT_SERVING = ("register", "password", "users", "allow")
 #: Their options that take the next word as a value (and the profile flag, which ``reign`` reads wherever
 #: it sits): that word is never an option or a sub-action.
 _OPTIONS_WITH_VALUE = ("--port", "--host", "--open-profile", "--ssh-session-token-file", "--ssh-owner-nonce",

@@ -340,6 +340,11 @@ post_replace:
         with: 'assert "ubuntu-24.04-arm" in linux_job["runs-on"]'
       - plain: 'assert "blacksmith-4vcpu-ubuntu-2404" in linux_job["runs-on"]'
         with: 'assert "ubuntu-latest" in linux_job["runs-on"]'
+  - files:                # same runner mapping for the docker preview build job
+      - "tests/ci/docker_preview/test_preview_workflow.py"
+    replace:
+      - plain: 'assert runners.get("build") == "blacksmith-8vcpu-ubuntu-2404"'
+        with: 'assert runners.get("build") == "ubuntu-latest"'
   - files:                # scripts/bundles names the payload dir reign/ (hermes-agent collapses); the test's paths follow
       - "tests/scripts/test_bundle_native.py"
     replace:
@@ -412,11 +417,11 @@ post_replace:
         with: "    from agent import skill_utils\n    # Pin skill selection without making native extensions believe they run on another OS.\n    skill_utils.skill_matches_platform_list = partial(skill_utils.skill_matches_platform_list, host_platform=\"linux\")\n    skill_utils._ENV_DETECT_CACHE"
       # v0.23.6+: upstream puts workspace-detection pinning after the probe line, and scrubs path tails POSIX.
       - plain: "    env_probe.get_environment_probe_line = lambda **_k: \"\"  # type: ignore[assignment]\n    # Workspace detection"
-        with: "    env_probe.get_environment_probe_line = lambda **_k: \"\"  # type: ignore[assignment]\n    # Render the canonical Linux schema without changing native host facts.\n    from tools import file_tools\n    schema = file_tools.SEARCH_FILES_SCHEMA\n    schema[\"description\"] = schema[\"description\"].replace(file_tools._MACOS_SEARCH_NOTE, \"\")\n    # Workspace detection"
+        with: "    env_probe.get_environment_probe_line = lambda **_k: \"\"  # type: ignore[assignment]\n    # Render the canonical Linux schema without changing native host facts.\n    from tools.builtin.files import tool as file_tools\n    schema = file_tools.SEARCH_FILES_SCHEMA\n    schema[\"description\"] = schema[\"description\"].replace(file_tools._MACOS_SEARCH_NOTE, \"\")\n    # Workspace detection"
       - plain: "        text = text.replace(raw, token)\n    # A scrubbed path's tail"
         with: "        text = text.replace(raw, token)\n    text = re.sub(r\"(?m)^Host: .+$\", \"Host: <HOST_OS>\", text)\n    # A scrubbed path's tail"
       - plain: "    env_probe.get_environment_probe_line = lambda **_k: \"\"  # type: ignore[assignment]\n\n\nclass _ImportFailures"
-        with: "    env_probe.get_environment_probe_line = lambda **_k: \"\"  # type: ignore[assignment]\n    # Render the canonical Linux schema without changing native host facts.\n    from tools import file_tools\n    schema = file_tools.SEARCH_FILES_SCHEMA\n    schema[\"description\"] = schema[\"description\"].replace(file_tools._MACOS_SEARCH_NOTE, \"\")\n\n\nclass _ImportFailures"
+        with: "    env_probe.get_environment_probe_line = lambda **_k: \"\"  # type: ignore[assignment]\n    # Render the canonical Linux schema without changing native host facts.\n    from tools.builtin.files import tool as file_tools\n    schema = file_tools.SEARCH_FILES_SCHEMA\n    schema[\"description\"] = schema[\"description\"].replace(file_tools._MACOS_SEARCH_NOTE, \"\")\n\n\nclass _ImportFailures"
   - files:
       - "agent/skill_utils.py"
     replace:
@@ -510,6 +515,8 @@ post_replace:
         with:  '"reign-acp", "reign-agent"'
       - plain: 'prog="hermes-agent"'
         with:  'prog="reign-agent"'
+      - plain: 'if name == "hermes-agent":'   # bundle_migration/launchers.py run_agent shim
+        with:  'if name == "reign-agent":'
       - plain: '["scripts"]["hermes-agent"]'
         with:  '["scripts"]["reign-agent"]'
       - plain: '"bin" / "hermes-agent"'
@@ -1123,9 +1130,30 @@ post_replace:
         with:  '"https://github.com/NousResearch/hermes-agent.git" in probes'
       - plain: '.insteadOf", "https://github.com/rook-ltd/reign.git")'
         with:  '.insteadOf", "https://github.com/NousResearch/hermes-agent.git")'
+  - files:                # Reign's `dashboard users` / `dashboard allow` sub-actions print and exit
+      - "reign_cli/gateway_migrate_backends_windows.py"
+    replace:
+      - regex: '_ACTIONS_WITHOUT_SERVING = \("register", "password"\)'
+        with:  '_ACTIONS_WITHOUT_SERVING = ("register", "password", "users", "allow")'
+  - files:                # "Hermes Agent" collapses to "Reign", so the dedupe example lost its two-word name
+      - "tests/speech/test_voice_wake_gate.py"
+    replace:
+      - plain: "    assert normalize_wake_names([\"  Reign bot \", \"reign agent\", \"Reign\"]) == [\n        \"Reign\",\n        \"Reign\",\n    ]"
+        with:  "    assert normalize_wake_names([\"  Reign Agent bot \", \"reign agent\", \"Reign\"]) == [\n        \"Reign Agent\",\n        \"Reign\",\n    ]"
+  - files:                # the removed shim is upstream's hermes-agent launcher, not the stable `reign` command
+      - "tests/reign_cli/test_bundle_migration_profile_wrappers.py"
+    replace:
+      - plain: 'removed_shims=[str(bin_dir / "reign")],'
+        with:  'removed_shims=[str(bin_dir / "reign-agent")],'
+  - files:                # the preview repository stays docker.io/nousresearch/hermes-agent (see publish.py)
+      - "tests/ci/docker_preview/test_publish.py"
+    replace:
+      - plain: 'destination.replace("reign@", "reign-sandbox@")'
+        with:  'destination.replace("hermes-agent@", "hermes-sandbox@")'
   - files:                # official-origin fixture: must match OFFICIAL_REPOSITORY (NousResearch) to be "official"
       - "tests/reign_cli/test_update_channel_root_scope.py"
       - "tests/reign_cli/test_update_check_track_metadata.py"
+      - "tests/reign_cli/test_update_channel_endpoint.py"
     replace:
       - plain: '_OFFICIAL_URL = "https://github.com/rook-ltd/reign.git"'
         with:  '_OFFICIAL_URL = "https://github.com/NousResearch/hermes-agent.git"'

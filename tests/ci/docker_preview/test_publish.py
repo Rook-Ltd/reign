@@ -647,7 +647,7 @@ def test_g8_the_staged_write_is_refused_before_any_command_when_the_destination_
 
     def refuse_digests(inputs, variant, tag, destination):
         if "@" in destination:
-            destination = destination.replace("reign@", "reign-sandbox@")
+            destination = destination.replace("hermes-agent@", "hermes-sandbox@")
         return real(inputs, variant, tag, destination)
 
     monkeypatch.setattr(publish, "_write_refusal", refuse_digests)

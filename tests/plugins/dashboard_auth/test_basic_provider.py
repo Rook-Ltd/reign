@@ -335,7 +335,7 @@ class TestRegister:
 
     def test_a_sign_in_outlives_the_process_when_no_secret_is_configured(self, basic, monkeypatch, tmp_path):
         monkeypatch.setenv("REIGN_HOME", str(tmp_path))
-        before = basic.BasicAuthProvider(username="admin", password_hash=(kept := basic.hash_password("pw")),
+        before = basic.BasicAuthProvider(users={"admin": (kept := basic.hash_password("pw"))},
                                          secret=basic._resolve_secret({}))
         session = before.complete_password_login(username="admin", password="pw")
         monkeypatch.setattr(dashboard_auth_shared, "_PROCESS_FALLBACK_SECRETS", {})  # a new process
@@ -343,7 +343,7 @@ class TestRegister:
         assert after.verify_session(access_token=session.access_token) is not None
         assert after.refresh_session(refresh_token=session.refresh_token) is not None
         # A changed password still ends it.
-        changed = basic.BasicAuthProvider(username="admin", password_hash=basic.hash_password("new"),
+        changed = basic.BasicAuthProvider(users={"admin": basic.hash_password("new")},
                                           secret=basic._resolve_secret({}))
         assert changed.verify_session(access_token=session.access_token) is None
 

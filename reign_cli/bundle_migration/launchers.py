@@ -203,7 +203,7 @@ def _posix_wrapper_launches(text: str, managed: Path, name: str) -> bool:
     except ValueError:
         return False
     local = managed / ".reign" / "bin"
-    if name == "reign":
+    if name == "reign-agent":
         return argv == ["exec", str(local / "reign"), "--run-module", "run_agent", "$@"]
     if argv == ["exec", str(local / name), "$@"]:
         return True

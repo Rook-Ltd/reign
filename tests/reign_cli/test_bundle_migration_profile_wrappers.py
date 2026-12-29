@@ -236,7 +236,7 @@ def test_custom_or_foreign_stable_command_keeps_wrappers(tmp_path: Path, monkeyp
 
         assert repoint_source_profile_wrappers(
             source_root=source_root, reign_home=reign_home, bundled_cli=bundled, warnings=warnings,
-            removed_shims=[str(bin_dir / "reign")],
+            removed_shims=[str(bin_dir / "reign-agent")],
         ) == []
         assert wrapper.read_text(encoding="utf-8") == text
         assert (os.readlink(stable) if stable.is_symlink() else stable.read_text(encoding="utf-8")) == before

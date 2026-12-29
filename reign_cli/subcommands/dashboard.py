@@ -102,9 +102,19 @@ def _cmd_dashboard_password(args):
     sys.exit(cmd_dashboard_password(args))
 
 
+def _cmd_dashboard_users(args):
+    from reign_cli.dashboard_users import cmd_dashboard_users
+    return cmd_dashboard_users(args)
+
+
+def _cmd_dashboard_allow(args):
+    from reign_cli.dashboard_allow import cmd_dashboard_allow
+    return cmd_dashboard_allow(args)
+
+
 def build_dashboard_parser(
     subparsers, *, cmd_dashboard: Callable, cmd_dashboard_register: Callable,
-    cmd_dashboard_users: Callable, cmd_dashboard_allow: Callable) -> None:
+    cmd_dashboard_users: Callable | None = None, cmd_dashboard_allow: Callable | None = None) -> None:
     """Attach ``dashboard`` (browser UI) and ``serve`` (headless backend the desktop spawns)."""
     dashboard_parser = subparsers.add_parser(
         "dashboard", help="Start the web UI dashboard (deprecated)",
@@ -173,7 +183,7 @@ def build_dashboard_parser(
         help="Read the password from the first line of stdin instead of prompting")
     users_rm = users_sub.add_parser("remove", aliases=["rm"], help="Remove a login")
     users_rm.add_argument("username")
-    users_parser.set_defaults(func=cmd_dashboard_users)
+    users_parser.set_defaults(func=cmd_dashboard_users or _cmd_dashboard_users)
 
     allow_parser = dashboard_subparsers.add_parser(
         "allow",
@@ -186,7 +196,7 @@ def build_dashboard_parser(
     allow_add.add_argument("entries", nargs="+", metavar="EMAIL_OR_@DOMAIN")
     allow_rm = allow_sub.add_parser("remove", aliases=["rm"], help="Remove emails or @domains")
     allow_rm.add_argument("entries", nargs="+", metavar="EMAIL_OR_@DOMAIN")
-    allow_parser.set_defaults(func=cmd_dashboard_allow)
+    allow_parser.set_defaults(func=cmd_dashboard_allow or _cmd_dashboard_allow)
 
     dashboard_password_parser = dashboard_subparsers.add_parser(
         "password",
