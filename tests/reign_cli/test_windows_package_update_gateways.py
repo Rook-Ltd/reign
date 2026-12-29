@@ -286,10 +286,11 @@ def start(tmp_path, monkeypatch):
     procs = []
 
     def _start(exe: str, seconds: float) -> subprocess.Popen:
+        # A copy of perl, not of sleep: a multi-call coreutils (Ubuntu 26.04's) will not run renamed.
         if not (folder / exe).exists():
-            shutil.copy(shutil.which("sleep") or "/bin/sleep", folder / exe)
-        # argv[0] stays "sleep": a multi-call coreutils (Ubuntu 26.04's) picks its program by that name.
-        procs.append(subprocess.Popen(["sleep", str(seconds)], executable=str(folder / exe), stdin=subprocess.DEVNULL))
+            shutil.copy(shutil.which("perl") or "/usr/bin/perl", folder / exe)
+        procs.append(subprocess.Popen([str(folder / exe), "-e", f"select(undef, undef, undef, {seconds})"],
+                                      stdin=subprocess.DEVNULL))
         return procs[-1]
 
     yield _start

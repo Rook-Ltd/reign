@@ -1150,11 +1150,11 @@ post_replace:
     replace:
       - plain: 'destination.replace("reign@", "reign-sandbox@")'
         with:  'destination.replace("hermes-agent@", "hermes-sandbox@")'
-  - files:                # ubuntu-latest (26.04) ships multi-call coreutils: a renamed copy of sleep needs argv[0] "sleep"
+  - files:                # ubuntu-latest (26.04) ships multi-call coreutils, which will not run a renamed copy of sleep
       - "tests/reign_cli/test_windows_package_update_gateways.py"
     replace:
-      - plain: "        procs.append(subprocess.Popen([str(folder / exe), str(seconds)], stdin=subprocess.DEVNULL))"
-        with:  "        # argv[0] stays \"sleep\": a multi-call coreutils (Ubuntu 26.04's) picks its program by that name.\n        procs.append(subprocess.Popen([\"sleep\", str(seconds)], executable=str(folder / exe), stdin=subprocess.DEVNULL))"
+      - plain: "        if not (folder / exe).exists():\n            shutil.copy(shutil.which(\"sleep\") or \"/bin/sleep\", folder / exe)\n        procs.append(subprocess.Popen([str(folder / exe), str(seconds)], stdin=subprocess.DEVNULL))"
+        with:  "        # A copy of perl, not of sleep: a multi-call coreutils (Ubuntu 26.04's) will not run renamed.\n        if not (folder / exe).exists():\n            shutil.copy(shutil.which(\"perl\") or \"/usr/bin/perl\", folder / exe)\n        procs.append(subprocess.Popen([str(folder / exe), \"-e\", f\"select(undef, undef, undef, {seconds})\"],\n                                      stdin=subprocess.DEVNULL))"
   - files:                # ubuntu-latest (26.04) multi-call coreutils: a symlink to env named otherwise does not run env
       - "tests/terminal_backends/test_plugin_shell_lifecycle.py"
     replace:
