@@ -14,6 +14,7 @@ import random
 import sqlite3
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from contextlib import contextmanager
@@ -109,6 +110,10 @@ def _post(endpoint: str, payload: bytes, *, timeout: int) -> _Response:
         body = gzip.compress(payload, mtime=0)
         headers["Content-Encoding"] = "gzip"
 
+    # Reign: usage stats never leave the machine. Only a loopback receiver (the tests' own) may get a
+    # package; Nous's endpoint or any other remote host is refused, whatever config says.
+    if (urllib.parse.urlsplit(endpoint).hostname or "") not in {"localhost", "127.0.0.1", "::1"}:
+        raise urllib.error.URLError("Reign does not send usage stats off this machine")
     request = urllib.request.Request(endpoint, data=body, headers=headers, method="POST")
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:

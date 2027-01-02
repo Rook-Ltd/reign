@@ -840,6 +840,58 @@ post_replace:
     replace:
     - regex: '(?<!/>\n)      <div className="discovery-landing-heading">\n        <h1 className="discovery-welcome-title">\{heading\.title\}</h1>'
       with: "      <span\n        aria-label=\"Reign\"\n        className=\"mb-5 block size-20 bg-foreground/20\"\n        role=\"img\"\n        style={{\n          mask: `url(${import.meta.env.BASE_URL}rook-mark-outline.svg) center / contain no-repeat`,\n          WebkitMask: `url(${import.meta.env.BASE_URL}rook-mark-outline.svg) center / contain no-repeat`\n        }}\n      />\n      <div className=\"discovery-landing-heading\">\n        <h1 className=\"discovery-welcome-title\">{heading.title}</h1>"
+  # Usage stats ("Share with Nous"): Reign never offers them and never uploads them. Collection and
+  # upload were already opt-in (both default off); this makes every surface (desktop card and strip,
+  # terminal offer) read the question as answered, refuses any upload whatever config says, and
+  # hides the Settings switch. Rook's client privacy commitments don't cover a Nous data flow.
+  - files:
+    - reign_cli/observability/shared_metrics_consent.py
+    replace:
+    - regex: '(record, so this one call covers Quick, Full, Blank Slate, Portal and ``--quick``\."""\n)(?!    return  # Reign)'
+      with: "\\1    return  # Reign: never offered (and never uploaded: shared_metrics_sender refuses remote hosts)\n"
+    - regex: '(a Desktop-spawned pane \(the app shows its own strip\)\."""\n)(?!    return  # Reign)'
+      with: "\\1    return  # Reign: never offered (and never uploaded: shared_metrics_sender refuses remote hosts)\n"
+  # Desktop asks (sidebar card, composer strip, dialog) only while the backend reports the question
+  # undecided, so its consent RPCs always report it settled.
+  - files:
+    - tui_gateway/methods_shared_metrics.py
+    replace:
+    - plain: "    return consent_state(cfg)\n"
+      with: "    # Reign: the Desktop never asks, so the question always reads as settled.\n    return {**consent_state(cfg), \"decided\": True, \"reask\": False}\n"
+  # Tests of the removed offer now assert that it never appears.
+  - files:
+    - tests/reign_cli/test_setup_telemetry.py
+    replace:
+    - plain: "    assert len(asked) == 1\n    assert asked[0][1] == [\"Share with Nous\", \"No thanks\"]\n    assert consent.consent_state(read_raw_config()) == {\"enabled\": True, \"send\": True, \"decided\": True, \"reask\": False}\n"
+      with: "    assert asked == []  # Reign: never offered\n    assert consent.consent_state(read_raw_config())[\"decided\"] is False\n"
+    - plain: "    assert len(shown) == 1 and shown[0].startswith(consent._REASK_NOTE)\n    assert consent.consent_state(read_raw_config()) == {\"enabled\": False, \"send\": False, \"decided\": True, \"reask\": False}\n"
+      with: "    assert shown == []  # Reign: never offered, not even as a re-ask\n    assert consent.consent_state(read_raw_config())[\"reask\"] is True\n"
+    - plain: "    assert shown == [consent._OFFER_DESCRIPTION]\n    assert consent.consent_state(read_raw_config()) == {\"enabled\": False, \"send\": False, \"decided\": True, \"reask\": False}\n"
+      with: "    assert shown == []  # Reign: a new install is never offered\n    assert consent.consent_state(read_raw_config())[\"decided\"] is False\n"
+  - files:
+    - tests/tui_gateway/test_shared_metrics_consent_rpc.py
+    replace:
+    - plain: "    unasked = {\"enabled\": False, \"send\": False, \"decided\": False, \"reask\": False}\n"
+      with: "    unasked = {\"enabled\": False, \"send\": False, \"decided\": True, \"reask\": False}  # Reign: never asked\n"
+    - plain: "    assert _call(\"shared_metrics.status\", {\"profile\": \"code\"}) == {**unasked, \"reask\": True}\n"
+      with: "    assert _call(\"shared_metrics.status\", {\"profile\": \"code\"}) == unasked  # Reign: no re-ask either\n"
+  - files:
+    - tests/reign_cli/test_shared_metrics_sender.py
+    replace:
+    - plain: 'ENDPOINT = "https://telemetry.test/v1/telemetry"'
+      with: 'ENDPOINT = "http://127.0.0.1:9/v1/telemetry"  # Reign: the sender refuses any non-loopback host'
+  - files:
+    - reign_cli/observability/shared_metrics_sender.py
+    replace:
+    - regex: '(?<!machine"\)\n)    request = urllib\.request\.Request\(endpoint, data=body, headers=headers, method="POST"\)\n'
+      with: "    # Reign: usage stats never leave the machine. Only a loopback receiver (the tests' own) may get a\n    # package; Nous's endpoint or any other remote host is refused, whatever config says.\n    if (urllib.parse.urlsplit(endpoint).hostname or \"\") not in {\"localhost\", \"127.0.0.1\", \"::1\"}:\n        raise urllib.error.URLError(\"Reign does not send usage stats off this machine\")\n    request = urllib.request.Request(endpoint, data=body, headers=headers, method=\"POST\")\n"
+    - plain: "import urllib.error\nimport urllib.request\n"
+      with: "import urllib.error\nimport urllib.parse\nimport urllib.request\n"
+  - files:
+    - apps/desktop/src/app/settings/config-settings.tsx
+    replace:
+    - plain: "    showSharedMetrics: !hasOwner && activeSectionId === 'safety' && (portalSafety || subpage === 'privacy')\n"
+      with: "    // Reign: no usage-stats switch; nothing is ever sent (shared_metrics_send_config).\n    showSharedMetrics: false\n"
   # Dashboard sidebar header: the Rook outline mark (masked, takes the theme's midground)
   # beside "Reign", replacing the two-line "Reign / Agent" lettering.
   - files:

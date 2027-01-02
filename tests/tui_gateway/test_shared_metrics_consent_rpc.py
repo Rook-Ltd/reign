@@ -61,14 +61,14 @@ def test_send_without_collection_is_normalized_off_and_closes_the_consent_window
 def test_status_is_undecided_until_a_key_is_written(tmp_path, monkeypatch):
     _launch, worker = _bind_homes(monkeypatch, tmp_path)
 
-    unasked = {"enabled": False, "send": False, "decided": False, "reask": False}
+    unasked = {"enabled": False, "send": False, "decided": True, "reask": False}  # Reign: never asked
     assert _call("shared_metrics.status", {"profile": "code"}) == unasked
 
     # A "No thanks" from before the type-ahead fix (no offer_version) may never have been seen:
     # it is offered once more, and the answer to that settles it.
     (worker / "config.yaml").write_text(
         yaml.safe_dump({"telemetry": {"shared_metrics": {"enabled": False}}}), encoding="utf-8")
-    assert _call("shared_metrics.status", {"profile": "code"}) == {**unasked, "reask": True}
+    assert _call("shared_metrics.status", {"profile": "code"}) == unasked  # Reign: no re-ask either
     _call("shared_metrics.set", {"profile": "code", "enabled": False, "send": False})
     assert _call("shared_metrics.status", {"profile": "code"}) == {**unasked, "decided": True}
 

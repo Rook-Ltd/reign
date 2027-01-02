@@ -172,7 +172,8 @@ function useConfigSectionVisibility({
     portalSafety,
     // Global Settings only. Classic's Privacy subpage carries the usage-stats switch; the redesign
     // draws Safety as one page, which carries it whatever subpage a link names.
-    showSharedMetrics: !hasOwner && activeSectionId === 'safety' && (portalSafety || subpage === 'privacy')
+    // Reign: no usage-stats switch; nothing is ever sent (shared_metrics_send_config).
+    showSharedMetrics: false
   }
 }
 

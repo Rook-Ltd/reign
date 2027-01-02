@@ -26,7 +26,7 @@ from reign_cli.sqlite_util import write_txn
 
 INSTALL_ID = "12a73e97-4de9-4766-830d-9ca1192c0420"
 NOW = datetime(2026, 8, 26, 12, 0, tzinfo=UTC)
-ENDPOINT = "https://telemetry.test/v1/telemetry"
+ENDPOINT = "http://127.0.0.1:9/v1/telemetry"  # Reign: the sender refuses any non-loopback host
 
 
 class FakeResponse:
