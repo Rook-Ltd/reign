@@ -478,3 +478,66 @@ def test_truncated_list_visible_catalog_touch_cannot_be_waived(monkeypatch, file
     fetch, posted = _github({}, {}, [pr], root_trees=roots)
     assert _status(monkeypatch, fetch, posted) == "failure"
     assert "the PR file list stops at 1 of 8267 files" in gate.gated_entries(fetch, "o/r", pr)
+
+
+def _catalog_blob(path, sha="c" * 40, mode="100644"):
+    return {"path": path, "type": "blob", "mode": mode, "sha": sha}
+
+
+def _readme_only_roots(old_children=None, new_children=None):
+    old_children = old_children if old_children is not None else [_catalog_blob("README.md"), _catalog_blob("entry.yaml")]
+    new_children = new_children if new_children is not None else [_catalog_blob("README.md", "d" * 40), _catalog_blob("entry.yaml")]
+    return {"mb": _root_tree(_catalog_root("a" * 40)), "h": _root_tree(_catalog_root("b" * 40)),
+            "a" * 40: _root_tree(*old_children), "b" * 40: _root_tree(*new_children)}
+
+
+@pytest.mark.parametrize("visible", ["docs/changed.md", "plugin-catalog/README.md"])
+def test_oversized_pr_regular_readme_only_proof(monkeypatch, visible):
+    pr = _pr(7, [{"filename": visible, "status": "modified"}], [], changed_files=8270)
+    roots = _readme_only_roots()
+    fetch, posted = _github({}, {}, [pr], root_trees=roots)
+    assert _status(monkeypatch, fetch, posted) == "success"
+    assert gate.gated_entries(fetch, "o/r", pr) == []
+
+
+@pytest.mark.parametrize("old_extra,new_extra", [
+    ([_catalog_blob("entry.yaml")], [_catalog_blob("entry.yaml", "e" * 40)]),
+    ([_catalog_blob("removed.yaml")], [_catalog_blob("removed.yaml", "e" * 40)]),
+    ([], [_catalog_blob("entry.yml")]),
+    ([_catalog_blob("entry.yaml")], []),
+    ([_catalog_blob("entry.yaml")], [_catalog_blob("entry.yaml", mode="100755")]),
+    ([_catalog_blob("entry.yaml", mode="120000")], [_catalog_blob("entry.yaml", mode="120000")]),
+    ([_catalog_blob("Entry.YAML")], [_catalog_blob("Entry.YAML")]),
+    ([_catalog_blob("readme.md")], [_catalog_blob("readme.md")]),
+    ([_catalog_blob("other.md")], [_catalog_blob("other.md", "e" * 40)]),
+    ([_catalog_root("a" * 40, path="subdir")], [_catalog_root("b" * 40, path="subdir")]),
+])
+def test_readme_only_proof_rejects_every_other_change_or_unsafe_path(monkeypatch, old_extra, new_extra):
+    roots = _readme_only_roots([_catalog_blob("README.md")] + old_extra,
+                               [_catalog_blob("README.md", "d" * 40)] + new_extra)
+    pr = _pr(7, [{"filename": "docs/changed.md", "status": "modified"}], [], changed_files=8270)
+    fetch, posted = _github({}, {}, [pr], root_trees=roots)
+    assert _status(monkeypatch, fetch, posted) == "failure"
+
+
+@pytest.mark.parametrize("invalid", [
+    _root_tree(_catalog_blob("README.md", "d" * 40), truncated=True),
+    _root_tree(_catalog_blob("README.md", "d" * 40, mode="120000")),
+    _root_tree(_catalog_blob("README.md", "d" * 40, mode="100755")),
+    _root_tree(_catalog_blob("readme.md", "d" * 40)),
+    (200, {"tree": []}),
+    (404, None),
+    (503, None),
+])
+def test_readme_only_proof_rejects_incomplete_or_nonregular_readme(monkeypatch, invalid):
+    roots = _readme_only_roots()
+    roots["b" * 40] = invalid
+    pr = _pr(7, [{"filename": "docs/changed.md", "status": "modified"}], [], changed_files=8270)
+    fetch, posted = _github({}, {}, [pr], root_trees=roots)
+    assert _status(monkeypatch, fetch, posted) == "failure"
+
+
+def test_readme_only_proof_cannot_waive_visible_yaml_rename(monkeypatch):
+    pr = _pr(7, [{"filename": "docs/entry.yaml", "previous_filename": "plugin-catalog/entry.yaml", "status": "renamed"}], [], changed_files=8270)
+    fetch, posted = _github({}, {}, [pr], root_trees=_readme_only_roots())
+    assert _status(monkeypatch, fetch, posted) == "failure"

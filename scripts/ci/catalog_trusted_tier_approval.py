@@ -17,7 +17,8 @@ named approver makes it. Pin bumps and other edits of an
 entry already at its tier, dropping a ``default`` and a move off a trusted tier that keeps the source do
 not, nor does adding a ``removed.yaml`` row or spelling a listed repo another way. A rename counts as a
 new entry. An entry or a ``removed.yaml`` that cannot be read, before or after the change, or a PR file
-list GitHub truncated without a complete-tree proof that the catalog is unchanged, is gated (fail closed).
+list GitHub truncated without a complete-tree proof that the catalog is unchanged or only its exact
+regular README.md blob changed, is gated (fail closed).
 
 The verdict is a commit status (``CONTEXT``) on the head commit, so it is shared by every open PR
 into the default branch with that head, and is judged across all of them (``verdict``). It is posted by
@@ -210,49 +211,77 @@ def _blocked(removed_list: dict | str | None) -> set[str]:
 MAX_ENTRIES_READ = 300
 
 
-def _catalog_tree_identity(fetch: Fetch, repo: str, ref: str) -> tuple[str, str, str, str] | None:
-    """Identity of the single canonical catalog directory in a complete, nonrecursive root tree.
-
-    No catalog content is executed or checked out. Equal Git tree hashes prove all nested path
-    names, modes and object IDs are unchanged. Missing, malformed, truncated or case-aliased
-    roots cannot prove absence of catalog changes and must keep the existing fail-closed gate.
-    """
+def _complete_tree(fetch: Fetch, repo: str, ref: str) -> dict[str, tuple[str, str, str]] | None:
+    """Read a complete nonrecursive Git tree, rejecting malformed API responses."""
     try:
-        root = _get(fetch, f"/repos/{repo}/git/trees/{ref}")
+        result = _get(fetch, f"/repos/{repo}/git/trees/{ref}")
     except RuntimeError:
         return None
-    if not isinstance(root, dict) or root.get("truncated") is not False:
+    if not isinstance(result, dict) or result.get("truncated") is not False:
         return None
-    rows = root.get("tree")
+    rows = result.get("tree")
     if not isinstance(rows, list):
         return None
-    paths = set()
-    matches = []
+    entries = {}
     for row in rows:
         if not isinstance(row, dict):
             return None
-        path = row.get("path")
-        if not isinstance(path, str) or not path or "/" in path or path in paths:
-            return None
-        sha = row.get("sha")
-        mode = row.get("mode")
-        kind = row.get("type")
-        if (not isinstance(sha, str) or re.fullmatch(r"[0-9a-f]{40}", sha) is None
+        path, sha, mode, kind = (row.get(k) for k in ("path", "sha", "mode", "type"))
+        if (not isinstance(path, str) or not path or "/" in path or path in entries
+                or not isinstance(sha, str) or re.fullmatch(r"[0-9a-f]{40}", sha) is None
                 or (kind, mode) not in (("tree", "040000"), ("blob", "100644"),
                                         ("blob", "100755"), ("blob", "120000"), ("commit", "160000"))):
             return None
-        paths.add(path)
-        if path.lower() == "plugin-catalog":
-            matches.append(row)
-    if len(matches) != 1:
+        entries[path] = (kind, mode, sha)
+    return entries
+
+
+def _catalog_tree_identity(fetch: Fetch, repo: str, ref: str) -> tuple[str, str, str, str] | None:
+    """Identity of the single canonical catalog directory in a complete root tree.
+
+    Equal Git tree hashes prove all nested paths, modes and object IDs are unchanged.
+    A missing or case-aliased root cannot prove that catalog entries did not change.
+    """
+    root = _complete_tree(fetch, repo, ref)
+    if root is None:
         return None
-    row = matches[0]
-    sha = row.get("sha")
-    if (row["path"] != "plugin-catalog" or row.get("type") != "tree"
-            or row.get("mode") != "040000" or not isinstance(sha, str)
-            or re.fullmatch(r"[0-9a-f]{40}", sha) is None):
+    matches = [path for path in root if path.lower() == "plugin-catalog"]
+    if matches != ["plugin-catalog"]:
         return None
-    return row["path"], row["type"], row["mode"], sha
+    kind, mode, sha = root["plugin-catalog"]
+    if (kind, mode) != ("tree", "040000"):
+        return None
+    return "plugin-catalog", kind, mode, sha
+
+
+_CATALOG_README = "plugin-catalog/README.md"
+
+
+def _catalog_readme_only(fetch: Fetch, repo: str, before: tuple, after: tuple) -> bool:
+    """Prove that only the exact regular README blob changed in the two catalog trees.
+
+    The existing trusted-tier predicates inspect direct YAML/YML entries and removed.yaml,
+    not README.md. Every other direct child must be byte-identical (directory hashes prove
+    all descendants), and ambiguous case spellings, symlinks and malformed trees fail closed.
+    """
+    old = _complete_tree(fetch, repo, before[3])
+    new = _complete_tree(fetch, repo, after[3])
+    if old is None or new is None or old.keys() != new.keys():
+        return False
+    names = list(old)
+    if len({name.lower() for name in names}) != len(names):
+        return False
+    for name in names:
+        if name != "README.md" and name != name.lower():
+            return False
+        if any(entries[name][:2] not in (("tree", "040000"), ("blob", "100644"), ("blob", "100755"))
+               for entries in (old, new)):
+            return False
+    readme_before, readme_after = old.get("README.md"), new.get("README.md")
+    if (readme_before is None or readme_after is None or readme_before == readme_after
+            or readme_before[:2] != ("blob", "100644") or readme_after[:2] != ("blob", "100644")):
+        return False
+    return all(old[name] == new[name] for name in names if name != "README.md")
 
 
 def gated_entries(fetch: Fetch, repo: str, pr: dict) -> list[str]:
@@ -262,16 +291,22 @@ def gated_entries(fetch: Fetch, repo: str, pr: dict) -> list[str]:
     base = compare["merge_base_commit"]["sha"]
     files = _pages(fetch, f"/repos/{repo}/pulls/{pr['number']}/files")
     # GitHub's PR file list stops at 3,000. Keep the fail-closed decision unless the exact
-    # merge-base and head root trees independently prove the entire catalog is unchanged.
+    # merge-base and head root trees independently prove the catalog is unchanged or README-only.
     # A visible catalog path contradicting that proof also keeps the existing gate.
     touched = {path for c in files for path in (c["filename"], c.get("previous_filename")) if path}
     gated = []
     if len(files) < pr["changed_files"]:
         before = _catalog_tree_identity(fetch, repo, base)
         after = _catalog_tree_identity(fetch, repo, head)
-        visible_catalog = any(path.lower() == "plugin-catalog" or path.lower().startswith("plugin-catalog/")
-                              for path in touched)
-        if before is None or before != after or visible_catalog:
+        visible_catalog = {path for path in touched
+                           if path.lower() == "plugin-catalog" or path.lower().startswith("plugin-catalog/")}
+        proved = False
+        if before is not None and after is not None:
+            if before == after:
+                proved = not visible_catalog
+            elif visible_catalog <= {_CATALOG_README}:
+                proved = _catalog_readme_only(fetch, repo, before, after)
+        if not proved:
             gated.append(f"the PR file list stops at {len(files)} of {pr['changed_files']} files")
     # A checkout that ignores letter case writes another spelling over the real file, whatever it says.
     gated += [f"{path}: catalog file paths are lower case" for path in sorted(touched)
