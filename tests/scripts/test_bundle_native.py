@@ -720,8 +720,8 @@ def test_seal_limits_packing_to_audited_packages_for_the_target(tmp_path, target
     with (site / "lark_oapi" / "__init__.py").open("a", encoding="utf-8") as module:
         module.write("ONLY_IN_LARK = True\n")
     if reader:
-        (payload / "reign" / "pm").mkdir(parents=True, exist_ok=True)
-        (payload / "reign" / "pm" / "uv_cache_archive.py").touch()
+        (payload / "reign-agent" / "pm").mkdir(parents=True, exist_ok=True)
+        (payload / "reign-agent" / "pm" / "uv_cache_archive.py").touch()
     cached = payload / "uv-cache" / "archive-v0" / "lark" / "lark_oapi" / "__init__.py"
     cached.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(site / "lark_oapi" / "__init__.py", cached)

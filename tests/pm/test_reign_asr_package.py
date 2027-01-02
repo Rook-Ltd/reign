@@ -2,6 +2,10 @@
 
 import hashlib
 import io
+import os
+from pathlib import Path
+import shutil
+import subprocess
 import tarfile
 
 import pytest
@@ -9,8 +13,10 @@ import pytest
 from pm import Lockfile, Store, get_package, paths
 from pm.downloader import HashError
 from pm.install import _prepare_artifacts
-from pm.package import InstallError
-from tests.pm._range_server import RangeHandler, dl_server, url
+from tests.pm._range_server import RangeHandler, url
+from tests.pm._range_server import (
+    dl_server as dl_server,  # noqa: PLC0414 -- explicit pytest fixture import prevents F811 on the fixture argument
+)
 
 
 TARGETS = (
@@ -20,7 +26,7 @@ TARGETS = (
 
 
 @pytest.mark.parametrize("target", TARGETS)
-def test_vendor_asset_name_matches_pin_and_staged_product_name(tmp_path, target):
+def test_vendor_asset_name_matches_pin_and_staged_executable(tmp_path, target):
     package = get_package("reign-asr")
     lock = Lockfile(paths.lockfile_path())
     version = lock.version(package.name)
@@ -36,15 +42,15 @@ def test_vendor_asset_name_matches_pin_and_staged_product_name(tmp_path, target)
     (staged / "LICENSE").write_text("license fixture")
     package.stage(Store(tmp_path / "store"), staged, version, target)
     dest = package.binary(staged, target)
-    assert dest == staged / ("reign-asr" + suffix)
+    assert dest == source
     assert dest.read_bytes() == payload
     assert dest.stat().st_mode & 0o100 or target.startswith("win32")
-    assert not source.exists()
+    assert source.exists()
     assert (staged / "LICENSE").read_text() == "license fixture"
 
 
-@pytest.mark.parametrize("layout", ["missing", "unexpected-name", "directory", "collision"])
-def test_unexpected_vendor_layout_is_rejected(tmp_path, layout):
+@pytest.mark.parametrize("layout", ["missing", "unexpected-name", "directory"])
+def test_unexpected_vendor_layout_fails_verification(tmp_path, layout):
     package = get_package("reign-asr")
     staged = tmp_path / "staged"
     staged.mkdir()
@@ -53,11 +59,7 @@ def test_unexpected_vendor_layout_is_rejected(tmp_path, layout):
         (staged / "another-binary").write_bytes(b"fixture")
     elif layout == "directory":
         (staged / "hermes-asr").mkdir()
-    elif layout == "collision":
-        (staged / "hermes-asr").write_bytes(b"vendor bytes")
-        (staged / "reign-asr").write_bytes(b"unreviewed bytes")
-    with pytest.raises(InstallError, match="unexpected upstream ASR executable layout"):
-        package.stage(Store(tmp_path / "store"), staged, "fixture", "linux-x64")
+    assert package.verify(staged, "linux-x64")
 
 
 def _tar_fixture():
@@ -106,16 +108,25 @@ def test_unsupported_archive_format_rejected_before_alias(tmp_path):
     assert not (staged / "reign-asr").exists()
 
 
-def test_vendor_symlink_is_not_an_executable_payload(tmp_path):
-    package = get_package("reign-asr")
-    staged = tmp_path / "staged"
-    staged.mkdir()
-    target = staged / "other"
-    target.write_bytes(b"not reviewed vendor executable")
-    try:
-        (staged / "hermes-asr").symlink_to(target)
-    except OSError:
-        pytest.skip("symlink creation unavailable")
-    with pytest.raises(InstallError, match="unexpected upstream ASR executable layout"):
-        package.stage(Store(tmp_path / "store"), staged, "fixture", "linux-x64")
-    assert not (staged / "reign-asr").exists()
+def test_nix_asr_alias_uses_the_exact_vendor_executable(tmp_path):
+    bash = shutil.which("bash")
+    if not bash:
+        pytest.skip("Nix install shell requires Bash")
+    source = Path(__file__).resolve().parents[2] / "nix/pm-packages.nix"
+    # Exercise the exact package-specific install script, including its failure
+    # on an absent vendor executable; no Nix runtime or vendor code is executed.
+    snippet = source.read_text(encoding="utf-8").split(
+        "${lib.optionalString (name == \"reign-asr\") ''", 1
+    )[1].split("''}", 1)[0]
+    out = tmp_path / "out"
+    (out / "bin").mkdir(parents=True)
+    env = dict(os.environ, out=str(out))
+    assert subprocess.run([bash, "-ec", snippet], env=env, capture_output=True, check=False).returncode != 0
+    vendor = out / "hermes-asr"
+    vendor.write_bytes(b"fictional executable bytes")
+    vendor.chmod(0o755)
+    subprocess.run([bash, "-ec", snippet], env=env, capture_output=True, check=True)
+    alias = out / "bin/reign-asr"
+    assert alias.is_symlink()
+    assert alias.resolve() == vendor.resolve()
+    assert alias.read_bytes() == vendor.read_bytes()

@@ -1699,42 +1699,6 @@
       }
     },
     {
-      "name": "reign_mail.control",
-      "summary": "Run a human-initiated Reign Mail action (claim, settings, approve/discard, release/block, compose, calendar, trust codes).",
-      "params": [
-        {
-          "name": "params",
-          "schema": {
-            "$ref": "#/components/schemas/ReignMailControlParams"
-          }
-        }
-      ],
-      "result": {
-        "name": "result",
-        "schema": {
-          "$ref": "#/components/schemas/ReignMailControlResult"
-        }
-      }
-    },
-    {
-      "name": "reign_mail.status",
-      "summary": "Read the signed-in user's Reign Mail status, inboxes, approvals, held mail, and claimability.",
-      "params": [
-        {
-          "name": "params",
-          "schema": {
-            "$ref": "#/components/schemas/ReignMailStatusParams"
-          }
-        }
-      ],
-      "result": {
-        "name": "result",
-        "schema": {
-          "$ref": "#/components/schemas/ReignMailControlResult"
-        }
-      }
-    },
-    {
       "name": "i18n.catalog",
       "summary": "Pack + overlay messages for one language and surface; the renderer merges them over its bundled catalog.",
       "params": [
@@ -3333,6 +3297,42 @@
         "name": "result",
         "schema": {
           "$ref": "#/components/schemas/ProviderAuthStatusResult"
+        }
+      }
+    },
+    {
+      "name": "reign_mail.control",
+      "summary": "Run a human-initiated Reign Mail action (claim, settings, approve/discard, release/block, compose, calendar, trust codes).",
+      "params": [
+        {
+          "name": "params",
+          "schema": {
+            "$ref": "#/components/schemas/ReignMailControlParams"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/ReignMailControlResult"
+        }
+      }
+    },
+    {
+      "name": "reign_mail.status",
+      "summary": "Read the signed-in user's Reign Mail status, inboxes, approvals, held mail, and claimability.",
+      "params": [
+        {
+          "name": "params",
+          "schema": {
+            "$ref": "#/components/schemas/ReignMailStatusParams"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/ReignMailControlResult"
         }
       }
     },
@@ -25052,145 +25052,6 @@
         "title": "HeartbeatSnapshot",
         "type": "object"
       },
-      "ReignMailControlParams": {
-        "additionalProperties": false,
-        "description": "Dispatch a typed Reign Mail control action on behalf of the signed-in user.",
-        "properties": {
-          "profile": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Profile"
-          },
-          "action": {
-            "additionalProperties": true,
-            "description": "ReignMailAction payload (must include 'kind').",
-            "title": "Action",
-            "type": "object"
-          }
-        },
-        "required": [
-          "action"
-        ],
-        "title": "ReignMailControlParams",
-        "type": "object"
-      },
-      "ReignMailControlResult": {
-        "additionalProperties": false,
-        "description": "Response from ``reign_mail.status`` or ``reign_mail.control``.",
-        "properties": {
-          "available": {
-            "title": "Available",
-            "type": "boolean"
-          },
-          "view": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "View"
-          },
-          "links": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Links"
-          },
-          "expires_at": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Expires At"
-          },
-          "sync_state": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Sync State"
-          },
-          "error_code": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Error Code"
-          },
-          "error_message": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Error Message"
-          }
-        },
-        "required": [
-          "available"
-        ],
-        "title": "ReignMailControlResult",
-        "type": "object"
-      },
-      "ReignMailStatusParams": {
-        "additionalProperties": false,
-        "description": "Fetch the current Reign Mail workspace view for the signed-in user.",
-        "properties": {
-          "profile": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Profile"
-          }
-        },
-        "title": "ReignMailStatusParams",
-        "type": "object"
-      },
       "I18nCatalogParams": {
         "additionalProperties": false,
         "properties": {
@@ -40938,6 +40799,145 @@
           "root"
         ],
         "title": "RecordRepoItem",
+        "type": "object"
+      },
+      "ReignMailControlParams": {
+        "additionalProperties": false,
+        "description": "Dispatch a typed Reign Mail control action on behalf of the signed-in user.",
+        "properties": {
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Profile"
+          },
+          "action": {
+            "additionalProperties": true,
+            "description": "ReignMailAction payload (must include 'kind').",
+            "title": "Action",
+            "type": "object"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "ReignMailControlParams",
+        "type": "object"
+      },
+      "ReignMailControlResult": {
+        "additionalProperties": false,
+        "description": "Response from ``reign_mail.status`` or ``reign_mail.control``.",
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "view": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "View"
+          },
+          "links": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Links"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expires At"
+          },
+          "sync_state": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sync State"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Error Code"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Error Message"
+          }
+        },
+        "required": [
+          "available"
+        ],
+        "title": "ReignMailControlResult",
+        "type": "object"
+      },
+      "ReignMailStatusParams": {
+        "additionalProperties": false,
+        "description": "Fetch the current Reign Mail workspace view for the signed-in user.",
+        "properties": {
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Profile"
+          }
+        },
+        "title": "ReignMailStatusParams",
         "type": "object"
       },
       "RelayAgentRow": {

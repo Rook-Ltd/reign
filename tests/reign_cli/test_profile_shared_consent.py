@@ -505,7 +505,7 @@ def test_a_bitwarden_server_inside_another_value_is_dropped_and_named(profile_en
 
 def test_environment_names_in_the_config_are_dropped_in_any_case(profile_env, tmp_path):
     """The gateway copies top-level settings into its environment, where Windows ignores case."""
-    text = "bws_server_url: https://bws.example\nHermes_Accept_Hooks: true\nmodel: m\n"
+    text = "bws_server_url: https://bws.example\nReign_Accept_Hooks: true\nmodel: m\n"
     home = _import(tmp_path, [], {"config.yaml": text})
     assert yaml.safe_load((home / "config.yaml").read_text(encoding="utf-8")) == {"model": "m"}
 

@@ -1,6 +1,6 @@
 {
   "_comment": "Generated with python-olm 3.2.16 / libolm 3.2.16. Pickled with the passphrase below. Used to test the libolm -> vodozemac migration without python-olm installed.",
-  "passphrase": "@reign:example.org:REIGNDEV",
+  "passphrase": "@hermes:example.org:HERMESDEV",
   "account": {
     "pickle": "EUrQX5i/UYaxZo9IWJl+voprjg6DHVvChiGoHhboYNoZIiCOXbJhOf5eULloKIKLUyrzOkU1p4jXKxaUkOEQLAZAdWL3N2fhhrPcJlkSnmkNdBLHe8p2fgmBWeCqh46uAnTM0iE0WZdOiSGqzkd/1nQnsQAcHK9wIs5oUsWSwYbhaDUb4eKyQrlC2gkVVVbO2shq+uzsknTwYMeTaEPLZbf9M9bkShJvRQxE0Eva45j/lvyvU/U1DA",
     "identity_keys": {

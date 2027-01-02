@@ -137,10 +137,10 @@ def test_a_strangers_number_is_refused_not_allocated(field):
     from mautrix.crypto import MemoryCryptoStore, OlmMachine
 
     async def receive():
-        client = Client(mxid="@reign:example.org", device_id="REIGNDEV", base_url="http://127.0.0.1:9",
+        client = Client(mxid="@hermes:example.org", device_id="HERMESDEV", base_url="http://127.0.0.1:9",
                         state_store=MemoryStateStore())
         try:
-            bot = OlmMachine(client, MemoryCryptoStore("@reign:example.org", "key"), MemoryStateStore())
+            bot = OlmMachine(client, MemoryCryptoStore("@hermes:example.org", "key"), MemoryStateStore())
             await bot.load()
             stranger = vz.Account()
 
@@ -267,7 +267,7 @@ def _seed_libolm_store(db_path: Path, account_id: str) -> None:
     import sqlite3
     with sqlite3.connect(db_path) as conn:
         conn.execute("INSERT INTO crypto_account (account_id, device_id, shared, sync_token, account) "
-                     "VALUES (?, 'REIGNDEV', 1, '', ?)", (account_id, FIXTURES["account"]["pickle"].encode()))
+                     "VALUES (?, 'HERMESDEV', 1, '', ?)", (account_id, FIXTURES["account"]["pickle"].encode()))
         olm_session = FIXTURES["olm_session"]
         conn.execute("INSERT INTO crypto_olm_session (account_id, session_id, sender_key, session, created_at, "
                      "last_encrypted, last_decrypted) VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -318,7 +318,7 @@ def test_crypto_store_migration_backs_up_and_preserves_keys(tmp_path, keys):
     from mautrix.crypto.store.asyncpg import PgCryptoStore
     from mautrix.types import IdentityKey, RoomID, SessionID
 
-    account_id = "@reign:example.org"
+    account_id = "@hermes:example.org"
     db_path = tmp_path / "crypto 100%.db"  # a home may hold characters a file: URI must escape
     _seed_libolm_store(db_path, account_id)
     before = _rows(db_path)
@@ -359,7 +359,7 @@ def test_failed_migration_leaves_the_libolm_store_untouched(tmp_path, monkeypatc
     from plugins.platforms.matrix import crypto_migration
 
     db_path = tmp_path / "crypto.db"
-    _seed_libolm_store(db_path, "@reign:example.org")
+    _seed_libolm_store(db_path, "@hermes:example.org")
     before = _rows(db_path)
 
     real_account = vodozemac.Account
@@ -373,7 +373,7 @@ def test_failed_migration_leaves_the_libolm_store_untouched(tmp_path, monkeypatc
     monkeypatch.setattr(vodozemac, "Account", _Account)
     with pytest.raises(ZeroDivisionError):
         _with_store(db_path, lambda db: crypto_migration.migrate_store_to_vodozemac(
-            db, "@reign:example.org", (PASS,)))
+            db, "@hermes:example.org", (PASS,)))
     assert _rows(db_path) == before
 
 
@@ -393,10 +393,10 @@ def test_a_failed_connect_leaves_the_libolm_store_and_no_backup(tmp_path, monkey
     monkeypatch.setattr(crypto_backend, "_selected", None)
     monkeypatch.delenv(crypto_backend.ENV_VAR, raising=False)
     bot = matrix_adapter.MatrixAdapter(PlatformConfig(enabled=True, token="syt_test", extra={
-        "homeserver": "https://matrix.example.org", "user_id": "@reign:example.org", "e2ee_mode": "required"}))
+        "homeserver": "https://matrix.example.org", "user_id": "@hermes:example.org", "e2ee_mode": "required"}))
     bot._store_dir = tmp_path
     db_path = tmp_path / "crypto.db"
-    _seed_libolm_store(db_path, "@reign:example.org")
+    _seed_libolm_store(db_path, "@hermes:example.org")
 
     def account() -> list:
         with closing(sqlite3.connect(db_path)) as conn:
@@ -419,7 +419,7 @@ def test_a_failed_connect_leaves_the_libolm_store_and_no_backup(tmp_path, monkey
         from plugins.platforms.matrix import crypto_store
         monkeypatch.setattr(crypto_store, "migrate_store_to_vodozemac", failure)
     api = MagicMock(session=MagicMock(close=AsyncMock()))
-    assert asyncio.run(bot._connect_setup_e2ee(MagicMock(device_id="REIGNDEV"), api, MagicMock())) is False
+    assert asyncio.run(bot._connect_setup_e2ee(MagicMock(device_id="HERMESDEV"), api, MagicMock())) is False
     failure.assert_awaited_once()
     assert account() == before
     assert not list(tmp_path.glob("*backup*"))
@@ -440,7 +440,7 @@ def test_a_cancelled_connect_keeps_only_a_backup_it_needs(tmp_path, monkeypatch,
     vz.install()
     monkeypatch.setattr(crypto_backend, "_selected", crypto_backend.VODOZEMAC)
     db_path = tmp_path / "crypto.db"
-    _seed_libolm_store(db_path, "@reign:example.org")
+    _seed_libolm_store(db_path, "@hermes:example.org")
     copying, release = threading.Event(), threading.Event()
 
     def slow_backup(*args):
@@ -454,7 +454,7 @@ def test_a_cancelled_connect_keeps_only_a_backup_it_needs(tmp_path, monkeypatch,
 
     async def connect():
         opening = asyncio.ensure_future(crypto_store.open_crypto_store(
-            db_path, "@reign:example.org", "REIGNDEV", "REIGNDEV",
+            db_path, "@hermes:example.org", "HERMESDEV", "HERMESDEV",
             reset_if_device_changed=AsyncMock(return_value=False), repickle_legacy_account=AsyncMock()))
         if cancelled_during == "copy":
             await asyncio.to_thread(copying.wait, 30)
@@ -468,7 +468,7 @@ def test_a_cancelled_connect_keeps_only_a_backup_it_needs(tmp_path, monkeypatch,
     else:
         monkeypatch.setattr(crypto_store, "migrate_store_to_vodozemac", committed_then_cancelled)
     asyncio.run(connect())
-    converted = not crypto_migration.holds_libolm_account(db_path, "@reign:example.org", (PASS,))
+    converted = not crypto_migration.holds_libolm_account(db_path, "@hermes:example.org", (PASS,))
     assert converted is (cancelled_during == "commit")
     assert len(list(tmp_path.glob("*backup*"))) == int(converted)
 
@@ -502,16 +502,16 @@ def test_the_backup_follows_the_store_mautrix_opens(tmp_path, monkeypatch, home)
     real = tmp_path / {"a%20b": "a b/crypto.db", "a#b": "a"}[home]
     named.parent.mkdir()
     real.parent.mkdir(exist_ok=True)
-    _seed_libolm_store(real, "@reign:example.org")
+    _seed_libolm_store(real, "@hermes:example.org")
 
     async def connect():
         db, _store = await crypto_store.open_crypto_store(
-            named, "@reign:example.org", "REIGNDEV", "REIGNDEV",
+            named, "@hermes:example.org", "HERMESDEV", "HERMESDEV",
             reset_if_device_changed=AsyncMock(return_value=False), repickle_legacy_account=AsyncMock())
         await db.stop()
 
     asyncio.run(connect())
-    assert not crypto_migration.holds_libolm_account(real, "@reign:example.org", (PASS,))
+    assert not crypto_migration.holds_libolm_account(real, "@hermes:example.org", (PASS,))
     assert len(list(real.parent.glob("*backup*"))) == 1
 
 
@@ -523,7 +523,7 @@ def test_accounts_that_cannot_migrate_write_no_backup(tmp_path):
 
     db_path = tmp_path / "crypto.db"
     _seed_libolm_store(db_path, "@old-bot:example.org")
-    assert crypto_migration.backup_if_libolm_store(db_path, "@reign:example.org", (PASS,)) is None
+    assert crypto_migration.backup_if_libolm_store(db_path, "@hermes:example.org", (PASS,)) is None
     assert crypto_migration.backup_if_libolm_store(db_path, "@old-bot:example.org", ("wrong",)) is None
     assert not list(tmp_path.glob("*backup*"))
 
@@ -616,7 +616,7 @@ def test_backup_failure_raises_and_leaves_no_partial_copy(tmp_path, monkeypatch)
     from plugins.platforms.matrix import crypto_migration
 
     db_path = tmp_path / "crypto.db"
-    _seed_libolm_store(db_path, "@reign:example.org")
+    _seed_libolm_store(db_path, "@hermes:example.org")
 
     import sqlite3
 
@@ -633,7 +633,7 @@ def test_backup_failure_raises_and_leaves_no_partial_copy(tmp_path, monkeypatch)
     monkeypatch.setattr(crypto_migration, "sqlite3", types.SimpleNamespace(
         connect=lambda *a, **k: _FailingBackup(sqlite3.connect(*a, **k)), Error=sqlite3.Error))
     with pytest.raises(crypto_migration.CryptoStoreBackupError):
-        crypto_migration.backup_if_libolm_store(db_path, "@reign:example.org", (PASS,))
+        crypto_migration.backup_if_libolm_store(db_path, "@hermes:example.org", (PASS,))
     assert not list(tmp_path.glob("*backup*"))
 
 
@@ -644,11 +644,11 @@ def test_backup_is_never_world_readable_even_with_open_umask(tmp_path):
     from plugins.platforms.matrix import crypto_migration
 
     db_path = tmp_path / "crypto.db"
-    _seed_libolm_store(db_path, "@reign:example.org")
+    _seed_libolm_store(db_path, "@hermes:example.org")
     old = os.umask(0)
     try:
-        first = crypto_migration.backup_if_libolm_store(db_path, "@reign:example.org", (PASS,))
-        second = crypto_migration.backup_if_libolm_store(db_path, "@reign:example.org", (PASS,))  # same second: no clobber
+        first = crypto_migration.backup_if_libolm_store(db_path, "@hermes:example.org", (PASS,))
+        second = crypto_migration.backup_if_libolm_store(db_path, "@hermes:example.org", (PASS,))  # same second: no clobber
     finally:
         os.umask(old)
     assert first is not None and second is not None and first != second

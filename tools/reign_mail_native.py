@@ -1,6 +1,6 @@
 """Native Reign Mail client for CLI, TUI, and Desktop UIs.
 
-Calls Nous Portal's bearer-authenticated ``POST /api/v1/reign-mail/control``
+Calls Nous Portal's bearer-authenticated ``POST /api/v1/hermes-mail/control``
 route with the user's personal Nous OAuth access token. This module is used
 exclusively by human-facing UIs (``reign mail``, ``/mail`` TUI overlay, and
 Reign Desktop's Mail page) — never exposed as an LLM tool.
@@ -71,7 +71,7 @@ class ReignMailTimeoutError(ReignMailUnavailableError):
 
 @dataclass(frozen=True)
 class ReignMailControlResponse:
-    """Normalized answer from ``POST /api/v1/reign-mail/control``."""
+    """Normalized answer from ``POST /api/v1/hermes-mail/control``."""
 
     view: dict[str, Any] | None = None
     links: dict[str, Any] | None = None
@@ -127,7 +127,7 @@ def reign_mail_control(
     if not token:
         raise ReignMailAuthError("Sign in to Nous first (`reign login`) to use Reign Mail.")
 
-    url = f"{origin_resolver().rstrip('/')}/api/v1/reign-mail/control"
+    url = f"{origin_resolver().rstrip('/')}/api/v1/hermes-mail/control"
     headers = {
         "Authorization": f"Bearer {token}",
         "Content-Type": "application/json",

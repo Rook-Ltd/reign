@@ -315,7 +315,7 @@ class TestExposeCli:
         assert result["ok"], result
         assert wrapper.read_bytes() == body.encode("utf-8")
         assert link.readlink() == root / "venv/bin/reign-acp"
-        assert not (directory / "reign").exists()
+        assert not (directory / "reign-agent").exists()
 
     @posix_only
     @pytest.mark.parametrize("create", [True, False])
@@ -340,7 +340,7 @@ class TestExposeCli:
         assert result["ok"] and sorted(result["written"]) == sorted([*added, "reign-acp"]), result
         assert theirs.read_text(encoding="utf-8") == default.read_text(encoding="utf-8") == body
         assert str(root / ".reign/bin/reign-acp") in ours.read_text(encoding="utf-8")
-        assert not (directory / "reign").exists()
+        assert not (directory / "reign-agent").exists()
 
     @posix_only
     @pytest.mark.parametrize("create", [True, False])

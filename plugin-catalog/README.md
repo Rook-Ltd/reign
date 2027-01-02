@@ -324,7 +324,7 @@ enables it automatically:
 - **Tier and opt-out gates:** Only `official` and `verified` entries may set
   `default: true` (the validator refuses it elsewhere and Reign ignores it on
   any other tier). Homes with `security.allow_lazy_installs: false` (or
-  `HERMES_DISABLE_LAZY_INSTALLS=1`) fetch nothing.
+  `REIGN_DISABLE_LAZY_INSTALLS=1`) fetch nothing.
 - **Platforms leaving core:** a `category: platform` default named after a
   platform the running core still bundles (`plugins/platforms/<name>`) is not
   installed by default on that core, since such a plugin stands down there. It
