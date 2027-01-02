@@ -25,7 +25,7 @@ import time
 
 import pytest
 
-from reign_cli import goals
+from reign_cli.goals import manager as goals
 from tests.fixtures.storage_holder import raw_holder
 
 

@@ -45,8 +45,8 @@ def configured_update(source_launch, tmp_path, monkeypatch):
     # Application source is unchanged; the toy manifest keeps PM resolution
     # offline while exercising the real selected-environment launch boundary.
     for path in repository.iterdir():
-        if (path.name in {"reign_cli", "gateway", "agent", "tools", "browser", "plugins", "pm", "reign_platform", "providers", "utils",
-                          "persistence", "session_rules", "speech", "approval", "bots", "terminal_backends"}
+        if (path.name in {"reign_cli", "reign_sdk", "gateway", "agent", "tools", "browser", "plugins", "pm", "reign_platform", "providers", "utils",
+                          "reign_agent", "persistence", "session_rules", "speech", "approval", "bots", "terminal_backends"}
                 or path.suffix == ".py"):
             if (root / path.name).exists():
                 # source_launch already stubs reign_cli/source_completion.py; link the rest of that

@@ -30,7 +30,7 @@ import fire
 from rich.progress import Progress, SpinnerColumn, TextColumn, BarColumn, TaskProgressColumn, TimeElapsedColumn, TimeRemainingColumn
 from rich.console import Console
 from reign_constants import OPENROUTER_BASE_URL, get_reign_home
-from agent.compression_marker import elide_middle
+from agent.compaction.stubs import elide_middle
 from agent.retry_utils import jittered_backoff
 from reign_cli.env_loader import load_reign_dotenv
 from reign_cli._startup_fast import project_root_str

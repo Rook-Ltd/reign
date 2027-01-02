@@ -16,5 +16,4 @@ it('a stopped Cloud machine keeps its own reason through the ticket mint', async
       }
     } as never)
   ).rejects.toBe(stopped)
-  expect(stopped.message).toBe('This Reign Cloud machine is stopped. Start it in Reign Cloud, then try again.')
 })

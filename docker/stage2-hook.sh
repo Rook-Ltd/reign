@@ -17,11 +17,30 @@
 
 set -eu
 
+# This hook runs as root: resolve its own commands from system directories
+# only, never from the inherited PATH. Commands run as reign get the inherited
+# PATH back, with the reign user's ~/.local/bin right after the venv bin, and resolve
+# their command name after the drop.
+reign_path=":${PATH:-/opt/reign/bin:/opt/reign/.venv/bin:/usr/local/bin:/usr/bin:/bin}:"
+case "$reign_path" in
+    *:/opt/data/.local/bin:*) ;;
+    *:/opt/reign/.venv/bin:*)
+        reign_path="${reign_path%%:/opt/reign/.venv/bin:*}:/opt/reign/.venv/bin:/opt/data/.local/bin:${reign_path#*:/opt/reign/.venv/bin:}" ;;
+    *) reign_path=":/opt/data/.local/bin$reign_path" ;;
+esac
+reign_path="${reign_path#:}"
+reign_path="${reign_path%:}"
+PATH=/command:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
 REIGN_HOME="${REIGN_HOME:-/opt/data}"
 INSTALL_DIR="/opt/reign"
 
-# Drop to reign via s6-setuidgid, but skip it when already non-root.
-as_reign() { [ "$(id -u)" = 0 ] || { "$@"; return; }; s6-setuidgid reign "$@"; }
+# Run "$@" as reign: the drop tool by absolute path, the command looked up after the drop
+# and run by /bin/sh as given (env alone would read a leading word containing "=" as a variable).
+drop_to_reign() { /command/s6-setuidgid reign /usr/bin/env PATH="$reign_path" /bin/sh -c 'exec "$@"' sh "$@"; }
+# drop_to_reign, but skip the drop when already non-root.
+as_reign() { [ "$(/usr/bin/id -u)" = 0 ] || { (PATH="$reign_path"; exec "$@"); return; }; drop_to_reign "$@"; }
 
 # --- Reject the unsupported `docker run --user <uid>:<gid>` start ---
 # Detect the case where the container was launched with `--user` pinned to an
@@ -46,8 +65,8 @@ as_reign() { [ "$(id -u)" = 0 ] || { "$@"; return; }; s6-setuidgid reign "$@"; }
 # `id -u reign` is the unremapped build UID (10000) because no root-only remap
 # could run. root starts (id -u = 0) and the normal supervised drop to the
 # reign UID are both unaffected.
-cur_uid="$(id -u)"
-if [ "$cur_uid" != 0 ] && [ "$cur_uid" != "$(id -u reign)" ]; then
+cur_uid="$(/usr/bin/id -u)"
+if [ "$cur_uid" != 0 ] && [ "$cur_uid" != "$(/usr/bin/id -u reign)" ]; then
     cat >&2 <<EOF
 [stage2] ERROR: container started with --user $cur_uid (an arbitrary, non-reign UID).
 
@@ -147,11 +166,11 @@ remap_reign_uid() {
 # and the boot forever) is removed and the walk runs.
 UID_REMAP_MARKER=".reign-uid-remap"
 BUILD_UID=$(cat /etc/reign/build-uid 2>/dev/null) || BUILD_UID=""
-validate_uid_gid "$BUILD_UID" || BUILD_UID=$(id -u reign)  # read before any remap below
+validate_uid_gid "$BUILD_UID" || BUILD_UID=$(/usr/bin/id -u reign)  # read before any remap below
 
 reown_build_uid_files() {
     home=$(getent passwd reign | cut -d: -f6)
-    uid=$(id -u reign)
+    uid=$(/usr/bin/id -u reign)
     [ -n "$home" ] && [ -d "$home" ] && [ ! -L "$home" ] || return 0
     marker="$home/$UID_REMAP_MARKER"
     recorded=""
@@ -177,12 +196,12 @@ reown_build_uid_files() {
     fi
 }
 
-if [ -n "${REIGN_UID:-}" ] && validate_uid_gid "$REIGN_UID" && [ "$REIGN_UID" != "$(id -u reign)" ]; then
+if [ -n "${REIGN_UID:-}" ] && validate_uid_gid "$REIGN_UID" && [ "$REIGN_UID" != "$(/usr/bin/id -u reign)" ]; then
     echo "[stage2] Changing reign UID to $REIGN_UID"
     remap_reign_uid "$REIGN_UID"
 fi
 reown_build_uid_files
-if [ -n "${REIGN_GID:-}" ] && validate_uid_gid "$REIGN_GID" && [ "$REIGN_GID" != "$(id -g reign)" ]; then
+if [ -n "${REIGN_GID:-}" ] && validate_uid_gid "$REIGN_GID" && [ "$REIGN_GID" != "$(/usr/bin/id -g reign)" ]; then
     echo "[stage2] Changing reign GID to $REIGN_GID"
     # -o allows non-unique GID (e.g. macOS GID 20 "staff" may already
     # exist as "dialout" in the Debian-based container image).
@@ -223,7 +242,7 @@ for sock in /var/run/docker.sock /run/docker.sock; do
     sock_gid=$(stat -c '%g' "$sock" 2>/dev/null) || continue
     [ -n "$sock_gid" ] || continue
     # Already a member? Nothing to do.
-    if id -G hermes 2>/dev/null | tr ' ' '\n' | grep -qx "$sock_gid"; then
+    if /usr/bin/id -G hermes 2>/dev/null | tr ' ' '\n' | grep -qx "$sock_gid"; then
         echo "[stage2] reign already in group $sock_gid for $sock"
         break
     fi
@@ -254,7 +273,7 @@ done
 #
 # The canonical list of reign-owned subdirs is the same one the s6-setuidgid
 # mkdir -p block below seeds. Keep them in sync if the seed list changes.
-actual_reign_uid=$(id -u reign)
+actual_reign_uid=$(/usr/bin/id -u reign)
 
 path_has_symlink_component() {
     path="$1"
@@ -701,7 +720,7 @@ fi
 # dotenv parser and precedence as at boot: container env, $REIGN_HOME/.env, managed .env), never
 # by a second grammar here. If it cannot be decided, nothing is migrated: the agent still decides
 # at boot, and a file-mode migration simply waits for the next boot.
-_config_backend=$(s6-setuidgid reign "$INSTALL_DIR/.venv/bin/python" -c '
+_config_backend=$(drop_to_reign "$INSTALL_DIR/.venv/bin/python" -c '
 import sys
 from pathlib import Path
 from reign_cli.env_loader import selected_config_backend_name
@@ -712,7 +731,7 @@ if [ "$_config_backend" = "remote" ]; then
 elif [ -z "$_config_backend" ]; then
     echo "[stage2] Warning: could not determine the config backend; skipping docker_config_migrate.py"
 elif [ -f "$REIGN_HOME/config.yaml" ]; then
-    s6-setuidgid reign "$INSTALL_DIR/.venv/bin/python" "$INSTALL_DIR/scripts/docker_config_migrate.py" \
+    drop_to_reign "$INSTALL_DIR/.venv/bin/python" "$INSTALL_DIR/scripts/docker_config_migrate.py" \
         || echo "[stage2] Warning: docker_config_migrate.py failed; continuing"
 fi
 
@@ -731,7 +750,7 @@ fi
 # container has none; every service starts after this, and a lease still held (a `docker exec`
 # racing boot) keeps its generation as always. A volume that a day of rebuilds filled is reclaimed
 # by the next restart instead of a day later.
-s6-setuidgid reign "$INSTALL_DIR/.venv/bin/python" -c '
+drop_to_reign "$INSTALL_DIR/.venv/bin/python" -c '
 from pathlib import Path
 from reign_cli.runtime_state import collect_generations
 from pm.environments import install_state_dir
@@ -753,7 +772,7 @@ print("[stage2] collected", len(removed), "unused dependency generations")
 if [ "$_config_backend" = "remote" ]; then
     echo "[stage2] REIGN_CONFIG_BACKEND=remote: skipping default plugins preflight"
 else
-    s6-setuidgid reign "$INSTALL_DIR/.venv/bin/python" -m reign_cli.default_plugins ensure \
+    drop_to_reign "$INSTALL_DIR/.venv/bin/python" -m reign_cli.default_plugins ensure \
         --json --timeout 300 \
         || echo "[stage2] Warning: default plugins not settled; continuing"
 fi
@@ -798,7 +817,7 @@ if [ -f "$REIGN_HOME/auth.json" ] && [ -n "${REIGN_AUTH_JSON_REBOOTSTRAP:-}" ]; 
     if refuse_symlinked_path "reseed" "$REIGN_HOME/auth.json"; then
         :
     else
-        s6-setuidgid reign "$INSTALL_DIR/.venv/bin/python" \
+        drop_to_reign "$INSTALL_DIR/.venv/bin/python" \
             "$INSTALL_DIR/scripts/docker_rebootstrap_nous_session.py" \
             "$REIGN_HOME/auth.json" \
             || echo "[stage2] Warning: docker_rebootstrap_nous_session.py failed; continuing"

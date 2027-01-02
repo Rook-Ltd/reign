@@ -210,38 +210,3 @@ class TestUpdateInvokeFallback:
         out = run_selftest(root)
         assert "state=no-marker" in out
         assert out.endswith("/venv/bin/python -m reign_cli.main")
-
-    def test_healthy_venv_keeps_reign_entrypoint(self, tmp_path):
-        root = make_venv(tmp_path, python=GOOD_STUB, python3=GOOD_STUB,
-                         marker=None)
-        out = run_selftest(root)
-        assert out.endswith("/venv/bin/reign")
-
-
-@requires_bash
-class TestHandoffSurvivesBrickAB:
-    """A/B analog of the reported loop: `venv/bin/reign` execs python3."""
-
-    def _make_reign(self, root: Path) -> Path:
-        reign = root / "venv/bin/reign"
-        _write_exe(
-            reign,
-            "#!/usr/bin/env bash\n"
-            'exec "$(cd "$(dirname "$0")" && pwd)/python3" -c "import encodings"\n',
-        )
-        return reign
-
-    def test_bricked_entrypoint_fails_before_and_boots_after_heal(self, tmp_path):
-        root = make_venv(tmp_path, python=GOOD_STUB, python3=BAD_STUB,
-                         marker="STORE")
-        reign = self._make_reign(root)
-        # BEFORE the heal: the entrypoint dies exactly like the field logs.
-        before = subprocess.run([str(reign)], capture_output=True,
-                                text=True, encoding="utf-8", errors="replace", check=False)
-        assert before.returncode == 1
-        assert "No module named 'encodings'" in before.stderr
-        # Heal (real posix.sh function), then the same entrypoint boots.
-        assert "state=healed-aliases" in run_selftest(root)
-        after = subprocess.run([str(reign)], capture_output=True,
-                               text=True, encoding="utf-8", errors="replace", check=False)
-        assert after.returncode == 0

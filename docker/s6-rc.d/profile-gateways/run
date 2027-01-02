@@ -1,4 +1,4 @@
-#!/command/with-contenv sh
+#!/command/with-contenv /bin/sh
 # shellcheck shell=sh
 # Unprivileged supervision tree for per-profile gateways.
 #
@@ -17,6 +17,21 @@
 
 scandir=/run/reign-service
 
+# Runs as root: resolve commands from system directories only. The gateway
+# tree gets the inherited PATH with the reign user's ~/.local/bin back after the venv bin
+# after the drop.
+reign_path=":${PATH:-/opt/reign/bin:/opt/reign/.venv/bin:/usr/local/bin:/usr/bin:/bin}:"
+case "$reign_path" in
+    *:/opt/data/.local/bin:*) ;;
+    *:/opt/reign/.venv/bin:*)
+        reign_path="${reign_path%%:/opt/reign/.venv/bin:*}:/opt/reign/.venv/bin:/opt/data/.local/bin:${reign_path#*:/opt/reign/.venv/bin:}" ;;
+    *) reign_path=":/opt/data/.local/bin$reign_path" ;;
+esac
+reign_path="${reign_path#:}"
+reign_path="${reign_path%:}"
+PATH=/command:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
 # Skip the drop when already non-root (setgroups() lacks CAP_SETGID).
-[ "$(id -u)" = 0 ] || exec s6-svscan "$scandir"
-exec s6-setuidgid reign s6-svscan "$scandir"
+[ "$(/usr/bin/id -u)" = 0 ] || exec /usr/bin/env PATH="$reign_path" /command/s6-svscan "$scandir"
+exec /command/s6-setuidgid reign /usr/bin/env PATH="$reign_path" /command/s6-svscan "$scandir"

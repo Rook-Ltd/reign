@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { RowButton } from '@/components/ui/row-button'
 import { useI18n } from '@/i18n'
 import { ChevronDown, ChevronRight, EyeOff } from '@/lib/icons'
+import { qualifiedAgentLabel } from '@/lib/machine-label'
 import { coarseElapsed } from '@/lib/time'
 import type { SessionInfo } from '@/reign'
 import { $hiddenSidebarAgentsExpanded, setSidebarAgentHidden } from '@/store/agent-sidebar-preferences'
@@ -107,7 +108,7 @@ export function PortalHiddenAgents({ agents, allAgents, allSessions, onResumeSes
                 />
                 {status && <AttentionDot attention={status} />}
                 <Button
-                  aria-label={`${c.show}: ${agent.label} · ${agent.gateway}`}
+                  aria-label={`${c.show}: ${qualifiedAgentLabel(agent.label, agent.gateway)}`}
                   className="portal-hidden-show"
                   onClick={() => setSidebarAgentHidden(agentOwner(agent), false)}
                   size="sm"

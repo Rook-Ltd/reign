@@ -1,3 +1,4 @@
+import type { RealProfileCandidates } from '@/types/real-profile'
 import type {
   ActionResponse,
   ComputerUseStatus,
@@ -74,6 +75,8 @@ export interface SelectToolsetProviderResponse {
   provider: string
   /** Present when the selection was scoped to one web capability. */
   capability?: string
+  /** Exactly what the pick wrote (dotted key -> value, null when removed). Absent on older backends. */
+  written?: Record<string, unknown>
   /** Present (true) when a managed Nous row was selected but the Portal
    *  entitlement is missing — the row won't activate until the user signs
    *  in to Nous Portal. */
@@ -125,6 +128,16 @@ export function selectTerminalBackend(
     path: '/api/tools/terminal/backend',
     method: 'PUT',
     body: { backend }
+  })
+}
+
+/** Read-only discovery for the real-profile browser/profile picker. Capability-scoped
+ *  like the other Capabilities fetchers, so it reports the browser and profile THAT
+ *  profile's config resolves to — on the gateway that actually launches the browser. */
+export function getBrowserRealProfile(profile?: ProfileScope): Promise<RealProfileCandidates> {
+  return window.reignDesktop.api<RealProfileCandidates>({
+    ...capabilityScoped(profile),
+    path: '/api/tools/browser/real-profile'
   })
 }
 

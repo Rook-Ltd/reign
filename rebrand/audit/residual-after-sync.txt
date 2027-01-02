@@ -3,17 +3,53 @@
    apps/bootstrap-installer/public/nous-girl.png
    apps/desktop/public/nous-girl-dark.png
    apps/desktop/public/nous-girl.png
-   website/static/img/nous-logo-dark.png
+   apps/docs/public/img/nous-logo-dark.png
+   reign_cli/assets/nous-girl-black.png
+   reign_cli/assets/nous-girl-white.png
 
 README.md
-   247: Reign is built on [Hermes Agent](https://github.com/NousResearch/hermes-agent) by Nous Research, released under the MIT license. See [NOTICE](NOTICE) for detail
+   280: Reign is built on [Hermes Agent](https://github.com/NousResearch/hermes-agent) by Nous Research, released under the MIT license. See [NOTICE](NOTICE) for detail
 
-apps/desktop/scripts/local-pack-publish.test.mjs
-   36: assert.equal(repositoryInfo.project, 'hermes-agent')
-   37: assert.deepEqual(await getPublishConfigs(packager, null, null, true), [{ owner: 'NousResearch', repo: 'hermes-agent', provider: 'github' }])
+apps/desktop/src/app/chat/sidebar/simplified-gateway-header.test.tsx
+   333: expect(screen.queryByText('hermes.local')).toBeNull()
+   345: expect(screen.getByText('hermes.local')).toBeTruthy()
+
+apps/desktop/src/app/settings/web-access-settings.test.tsx
+   124: expect(link.getAttribute('href')).toContain('#one-owner-per-hermes')
+
+apps/desktop/src/components/assistant-ui/github-pr-link.test.tsx
+   30: repo: 'hermes-agent',
+
+apps/desktop/src/components/assistant-ui/linear-issue-link.test.tsx
+   52: workspace: 'hermes',
+   76: repo: 'hermes-agent',
+   174: expect(api.mock.calls[0][0].path).toBe('/api/linear/issue?identifier=HADESK-455&workspace=hermes')
+   501: expect(container.querySelector('.linear-issue-card-context')?.textContent).toBe('hermes')
 
 apps/desktop/src/components/ui/decode-text.tsx
    11: *    (matches the nousnet-web download-button decode effect).
+
+apps/desktop/src/lib/browser-client-logs.test.ts
+   84: expect(redacted).toContain('/hermes/api/files/stream?[REDACTED]')
+
+apps/desktop/src/lib/github-pr-links.test.ts
+   29: repo: 'hermes-agent',
+   52: repo: 'hermes-agent',
+
+apps/desktop/src/lib/linear-issue-links.test.ts
+   31: workspace: 'hermes'
+   44: expect(parseLinearIssueUrl(href)).toEqual({ fragment, identifier: 'HADESK-455', slug, workspace: 'hermes' })
+   77: 'linear.app/Hermes/issue/hadesk-455',
+   97: const ref = { identifier: 'HADESK-455', workspace: 'hermes' }
+   122: const b = loadLinearIssuePreview({ identifier: 'hadesk-455', workspace: 'Hermes' })
+   129: expect(api.mock.calls[0][0].path).toBe('/api/linear/issue?identifier=HADESK-455&workspace=hermes')
+   252: const lookups = ids.map(identifier => loadLinearIssuePreview({ identifier, workspace: 'hermes' }))
+   285: const lookups = ids.map(identifier => loadLinearIssuePreview({ identifier, workspace: 'hermes' }).catch(() => null))
+
+evals/first_token_overhead/overhead.py
+   41: NOUS = "https://inference-api.nousresearch.com/v1"
+   128: head = (f"model:\n  provider: custom\n  base_url: {NOUS}\n  api_key: \"${{NOUS_PROBE_KEY}}\"\n"
+   357: self.client.get(f"{NOUS}/models", headers={"Authorization": f"Bearer {key}"})
 
 optional-skills/creative/pretext/templates/donut-orbit.html
    6: <title>NOUS · pretext</title>
@@ -32,7 +68,7 @@ reign_cli/__init__.py
    23: sys.meta_path.insert(0, _HermesPluginNames)
 
 reign_cli/catalog_platforms.py
-   81: credentials are served (``hermes-tag`` overrides Feishu with the same ``FEISHU_*``), so naming it would
+   84: credentials are served (``hermes-tag`` overrides Feishu with the same ``FEISHU_*``), so naming it would
 
 reign_cli/left_core_migration/platform_use.py
    270: """The community ``hermes-tag`` plugin overrides Feishu by importing core's bundled adapter, gone here."""
@@ -40,9 +76,6 @@ reign_cli/left_core_migration/platform_use.py
    273: return ("The community 'hermes-tag' plugin in this profile extends the Feishu adapter Reign core no longer "
    275: "same FEISHU_* settings. Update hermes-tag once it supports the feishu plugin, or remove it "
    276: "(`reign plugins remove hermes-tag`).")
-
-reign_cli/plugin_validate.py
-   216: # stdlib-only compat finder (old module names keep resolving), the import-safe Hermes
 
 scripts/contributor_audit.py
    51: re.compile(r"^nousbot(-eng)?$", re.IGNORECASE),
@@ -52,19 +85,22 @@ scripts/releases/authors_legacy.py
    1717: "nouseman666@gmail.com": "nouseman666",  # PR #19088
 
 tests/agent/test_anthropic_preserved_thinking_replay.py
-   18: NOUS = ("nous", "https://inference-api.nousresearch.com/v1/messages")
-   206: "route:nous": ("claude-opus-4-6", NOUS, 1),
+   16: NOUS = ("nous", "https://inference-api.nousresearch.com/v1/messages")
+   214: "route:nous": ("claude-opus-4-6", NOUS, 1),
 
 tests/agent/test_credential_pool_profile_oauth_fork.py
    173: pdir = _profile(fleet, "nousstrip")
    193: kid = _profile(fleet, "nousfork")
    204: akid = _profile(fleet, "nousakid")
 
+tests/agent/test_moa_usage_and_context.py
+   186: response = SimpleNamespace(id="resp-moa-nousage", usage=None)
+
 tests/agent/test_skill_utils.py
-   431: "  hermes:\n"
+   530: "  hermes:\n"
 
 tests/cron/test_cron_prompt_injection_skill.py
-   159: "  hermes:\n"
+   150: "  hermes:\n"
 
 tests/gateway/test_local_debug_never_uploads.py
    124: @pytest.mark.parametrize('text', ['/debug nous upload', '/debug upload nous', '/debug NOUS UPLOAD'])
@@ -80,37 +116,47 @@ tests/rebrand/test_external_catalog_identity.py
    46: relative = "plugins/config_backends/remote/vendor/hermes-fixture.json"
    ... 1 more
 
+tests/reign_cli/backup_keep_host/conftest.py
+   24: _write(src, ".env", "OPENROUTER_API_KEY=SRC-OR\nTELEGRAM_BOT_TOKEN=SRC-TG\nNOUS_API_KEY=SRC-NOUS\n")
+   26: "nous": {"access_token": "SRC-NOUS", "refresh_token": "SRC-NOUS-RT"},
+   35: _write(dst, ".env", "NOUS_API_KEY=DST-NOUS\nAPI_SERVER_KEY=DST-API\nOPENROUTER_API_KEY=DST-OR\n")
+   37: "nous": {"access_token": "DST-NOUS", "refresh_token": "DST-NOUS-RT"}}}))
+
+tests/reign_cli/backup_keep_host/test_messaging.py
+   41: _write(dst, ".env", "NOUS_API_KEY=DST-NOUS\nDISCORD_BOT_TOKEN=DST-DC\n")
+
+tests/reign_cli/backup_keep_host/test_policy.py
+   29: "NOUS_API_KEY": "DST-NOUS", "API_SERVER_KEY": "DST-API"}
+   32: assert auth["providers"]["nous"] == {"access_token": "DST-NOUS", "refresh_token": "DST-NOUS-RT"}
+   34: assert "SRC-NOUS" not in (dst / "auth.json").read_text() + (dst / ".env").read_text()
+   44: "nous": {"access_token": "SRC-NOUS-P"}, "anthropic": {"access_token": "SRC-ANT-P"}}}))
+   104: "nous": {"access_token": "DST-NOUS", "refresh_token": "DST-NOUS-RT"}}
+   105: assert (dst / ".env").read_text() == "NOUS_API_KEY=DST-NOUS\nAPI_SERVER_KEY=DST-API\n"
+   150: assert "NOUS_API_KEY=SRC-NOUS" in (dst / ".env").read_text()
+
 tests/reign_cli/test_curator_status.py
    46: "  hermes:\n"
 
-tests/reign_cli/test_debug.py
-   1036: @pytest.mark.parametrize("cmd", ["/debug", "/debug nous", "/debug NOUS please",
-   1084: c = self._captured("/debug NOUS Upload")
+tests/reign_cli/test_dashboard_register.py
+   61: @pytest.mark.parametrize("stamp", ["nous_cloud", " Nous_Cloud "])
 
-tests/reign_cli/test_import_keep_host.py
-   54: _write(src, ".env", "OPENROUTER_API_KEY=SRC-OR\nTELEGRAM_BOT_TOKEN=SRC-TG\nNOUS_API_KEY=SRC-NOUS\n")
-   56: "nous": {"access_token": "SRC-NOUS", "refresh_token": "SRC-NOUS-RT"},
-   65: _write(dst, ".env", "NOUS_API_KEY=DST-NOUS\nAPI_SERVER_KEY=DST-API\nOPENROUTER_API_KEY=DST-OR\n")
-   67: "nous": {"access_token": "DST-NOUS", "refresh_token": "DST-NOUS-RT"}}}))
-   131: "NOUS_API_KEY": "DST-NOUS", "API_SERVER_KEY": "DST-API"}
-   134: assert auth["providers"]["nous"] == {"access_token": "DST-NOUS", "refresh_token": "DST-NOUS-RT"}
-   136: assert "SRC-NOUS" not in (dst / "auth.json").read_text() + (dst / ".env").read_text()
-   146: "nous": {"access_token": "SRC-NOUS-P"}, "anthropic": {"access_token": "SRC-ANT-P"}}}))
-   ... 4 more
+tests/reign_cli/test_debug.py
+   1080: @pytest.mark.parametrize("cmd", ["/debug", "/debug nous", "/debug NOUS please",
+   1128: c = self._captured("/debug NOUS Upload")
 
 tests/reign_cli/test_left_core_feishu.py
-   224: """The real catalog's ``hermes-tag`` requires ``FEISHU_APP_ID``/``FEISHU_APP_SECRET``. Those credentials are
-   225: Feishu's: a home whose feishu plugin is not there yet is not told 'hermes-tag' is missing (the left-core
-   227: that turned Feishu off under any of its names (hermes-tag extends the Feishu adapter, so it is no substitute)."""
-   233: assert "hermes-tag" in {entry.name for entry in catalog.load_catalog()}
-   234: assert "hermes-tag" not in {entry.name for entry in catalog_platforms.pending_entries(home)}
-   239: """``hermes-tag`` overrides Feishu by importing core's bundled adapter. Its home hears where Feishu went
-   243: (home / "plugins" / "hermes-tag").mkdir(parents=True)
-   254: told = [line for line in said if "'hermes-tag'" in line]
+   211: """The real catalog's ``hermes-tag`` requires ``FEISHU_APP_ID``/``FEISHU_APP_SECRET``. Those credentials are
+   212: Feishu's: a home whose feishu plugin is not there yet is not told 'hermes-tag' is missing (the left-core
+   214: that turned Feishu off under any of its names (hermes-tag extends the Feishu adapter, so it is no substitute)."""
+   220: assert "hermes-tag" in {entry.name for entry in catalog.load_catalog()}
+   221: assert "hermes-tag" not in {entry.name for entry in catalog_platforms.pending_entries(home)}
+   226: """``hermes-tag`` overrides Feishu by importing core's bundled adapter. Its home hears where Feishu went
+   230: (home / "plugins" / "hermes-tag").mkdir(parents=True)
+   241: told = [line for line in said if "'hermes-tag'" in line]
    ... 1 more
 
 tests/reign_cli/test_linear_issue_preview.py
-   828: lp.get_issue_preview("NOUS", "HADESK-455")
+   821: lp.get_issue_preview("NOUS", "HADESK-455")
 
 tests/reign_cli/test_platform_plugin_install_race.py
    253: """The real catalog's community ``hermes-tag`` requires ``FEISHU_APP_ID``/``FEISHU_APP_SECRET``, which the
@@ -122,7 +168,13 @@ tests/reign_cli/test_serve_cutover_diagnostics.py
    44: monkeypatch.setenv("REIGN_HOSTING", " Nous_Cloud ")
 
 tests/reign_cli/test_web_backend_migration_routes.py
-   411: for key, value in (("bound_host", "hermes.example"), ("bound_port", 443), ("auth_required", True)):
+   430: for key, value in (("bound_host", "hermes.example"), ("bound_port", 443), ("auth_required", True)):
+
+tests/reign_cli/test_webapp_access.py
+   830: @pytest.mark.parametrize("stamp", ["nous_cloud", " Nous_Cloud "])
+
+tests/reign_cli/test_webapp_auth_cli.py
+   385: @pytest.mark.parametrize("stamp", ["nous_cloud", " Nous_Cloud "])
 
 tests/scripts/test_release_r2.py
    134: ('PUT', '/hermes-releases/HermesBundled-0.28.0-win-x64.msix', {},
@@ -131,12 +183,12 @@ tests/scripts/test_release_r2.py
    151: assert encoded == 'list-type=2&max-keys=1000&prefix=HermesBundled-0.28.0-'
 
 tests/test_external_network_fence.py
-   25: "portal.nousresearch.com", "inference-api.nousresearch.com", b"WELCOME-API.NOUSRESEARCH.COM.",
+   25: "portal.nousresearch.com", b"WELCOME-API.NOUSRESEARCH.COM.", "example.com",
 
 web/src/index.css
    156: /* Nousnet's reign layout bumps `small` and `code` to readable
 
 website/docusaurus.config.ts
-   246: copyright: `Reign by Rook · Built on Hermes Agent (MIT) · ${new Date().getFullYear()}`,
+   238: copyright: `Reign by Rook · Built on Hermes Agent (MIT) · ${new Date().getFullYear()}`,
 
-residual: 85 lines in 29 files
+residual: 110 lines in 41 files

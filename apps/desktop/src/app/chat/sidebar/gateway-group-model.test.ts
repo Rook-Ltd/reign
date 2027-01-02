@@ -53,7 +53,7 @@ describe('scopeGatewaySessionGroups', () => {
   it('namespaces preference ids and keeps the gateway in labels only when owners mix gateways', () => {
     const recents = buildGatewaySessionGroups(rows, registry, {})
     const mixed = scopeGatewaySessionGroups(recents, 'messaging:telegram')
-    const single = scopeGatewaySessionGroups(recents.slice(0, 1), 'messaging:telegram')
+    const single = scopeGatewaySessionGroups(recents.filter(group => group.connectionId === null), 'messaging:telegram')
 
     expect(mixed.map(group => group.id).filter(id => recents.some(group => group.id === id))).toEqual([])
     expect(new Set(mixed.map(group => group.label)).size).toBe(mixed.length)

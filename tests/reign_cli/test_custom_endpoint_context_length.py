@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent.context_pin import configured_context_length_for_runtime
+from agent.compaction.context_accounting import configured_context_length_for_runtime
 from reign_cli.web_models import CustomEndpointUpdate
 from reign_cli.web_routers.config_env import _write_custom_endpoint
 

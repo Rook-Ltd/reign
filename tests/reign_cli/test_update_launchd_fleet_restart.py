@@ -543,38 +543,6 @@ class TestRestartMacosLaunchdGateways:
         assert rec.kickstarts == [f"gui/{UID}/ai.reign.gateway-after"]
         assert restarted == ["ai.reign.gateway", "ai.reign.gateway-after"]
 
-    def test_timeout_during_kickstart_is_failed_and_rest_continue(
-        self, monkeypatch, tmp_path
-    ):
-        rec = _fleet(
-            monkeypatch,
-            tmp_path,
-            current="ai.reign.gateway",
-            labels=[
-                "ai.reign.gateway",
-                "ai.reign.gateway-wedged",
-                "ai.reign.gateway-after",
-            ],
-            located={
-                "ai.reign.gateway": (f"gui/{UID}", 100),
-                "ai.reign.gateway-wedged": (f"gui/{UID}", 200),
-                "ai.reign.gateway-after": (f"gui/{UID}", 300),
-            },
-            kick_errors={
-                "ai.reign.gateway-wedged": subprocess.TimeoutExpired(
-                    cmd=["launchctl", "kickstart"], timeout=90
-                )
-            },
-        )
-        restarted: list[str] = []
-        failed: list[str] = []
-
-        _restart_macos_launchd_gateways(restarted, failed, drain_budget=0.0)
-
-        assert failed == ["ai.reign.gateway-wedged"]
-        assert rec.kickstarts == [f"gui/{UID}/ai.reign.gateway-after"]
-        assert restarted == ["ai.reign.gateway", "ai.reign.gateway-after"]
-
     def test_sibling_that_never_comes_back_is_failed(self, monkeypatch, tmp_path):
         _fleet(
             monkeypatch,

@@ -11,7 +11,6 @@ import importlib
 import threading
 import time
 from pathlib import Path
-from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -22,8 +21,7 @@ def reign_home(tmp_path, monkeypatch):
     home.mkdir()
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     monkeypatch.setenv("REIGN_HOME", str(home))
-    from reign_cli import goals
-
+    from reign_cli.goals import manager as goals
     goals._DB_CACHE.clear()
     yield home
     goals._DB_CACHE.clear()
@@ -31,11 +29,11 @@ def reign_home(tmp_path, monkeypatch):
 
 @pytest.fixture()
 def server(reign_home):
-    with patch.dict("sys.modules", {"reign_cli.env_loader": MagicMock(), "reign_cli.banner": MagicMock()}):
-        mod = importlib.import_module("tui_gateway.server")
-        yield mod
-        mod._sessions.clear()
-        mod._pending_ws_reaps.clear()
+    mod = importlib.import_module("tui_gateway.server")
+
+    yield mod
+    mod._sessions.clear()
+    mod._pending_ws_reaps.clear()
 
 
 class _Timer:

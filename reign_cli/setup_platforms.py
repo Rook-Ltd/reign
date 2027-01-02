@@ -7,6 +7,9 @@ import logging
 import re
 from pathlib import Path
 
+from reign_cli.config import load_config
+from reign_constants import profile_layout_name
+
 logger = logging.getLogger("reign_cli.setup")
 
 _TELEGRAM_BOT_TOKEN_RE = re.compile(r"^\d+:[A-Za-z0-9_-]{30,}$")
@@ -19,7 +22,7 @@ def _is_valid_telegram_bot_token(token: str) -> bool:
 
 def _profile_name_from_reign_home(reign_home) -> str | None:
     """Return the active profile name when REIGN_HOME is a profile dir."""
-    return reign_home.name if reign_home.parent.name == "profiles" else None
+    return profile_layout_name(reign_home)
 
 
 def _setup_telegram_auto_result():
@@ -302,7 +305,13 @@ def setup_gateway(config: dict):
     if not selected:
         print_info("No platforms selected. Run 'reign setup gateway' later to configure.")
     for idx in selected or ():
-        _configure_platform(platforms[idx])
+        platform = platforms[idx]
+        try:
+            _configure_platform(platform)
+        finally:
+            # Back can leave the form after install and replay it as a non-catalog row.
+            if platform.get("_catalog_platform"):
+                config["plugins"] = load_config()["plugins"]
 
     # Any platform (built-in or plugin) configured in this pass — via ``_platform_status`` so
     # plugin platforms like IRC are counted without another hard-coded env-var list.

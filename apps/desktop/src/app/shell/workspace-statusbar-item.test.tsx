@@ -30,7 +30,7 @@ interface HarnessProps {
   busy?: boolean
   changeSessionCwd?: (cwd: string, sessionId?: string) => Promise<void>
   currentCwd: string
-  focusedRowConnectionId?: string
+  focusedOnOtherGateway?: boolean
   focusedRuntimeId?: null | string
   portal?: boolean
   primaryFocused?: boolean
@@ -40,7 +40,7 @@ function WorkspaceBarHarness({
   busy = false,
   changeSessionCwd = async () => {},
   currentCwd,
-  focusedRowConnectionId = '',
+  focusedOnOtherGateway = false,
   focusedRuntimeId = null,
   portal = false,
   primaryFocused = true
@@ -49,7 +49,7 @@ function WorkspaceBarHarness({
     busy,
     changeSessionCwd,
     currentCwd,
-    focusedRowConnectionId,
+    focusedOnOtherGateway,
     focusedRuntimeId,
     focusedWorkspaceRemote: false,
     offerLocalReveal: true,
@@ -185,6 +185,33 @@ describe('useWorkspaceStatusbarItem', () => {
     expect(changeSessionCwd).toHaveBeenCalledTimes(1)
   })
 
+  it('lists the chat’s own project with its checkmark past the first eight, and the rest under More projects', async () => {
+    $projectTree.set(
+      Array.from({ length: 11 }, (_, index) => ({
+        id: `proj-${index + 1}`,
+        label: `Project ${index + 1}`,
+        path: `/work/project-${index + 1}`,
+        repos: [],
+        sessionCount: 1
+      }))
+    )
+    const changeSessionCwd = vi.fn(async () => {})
+
+    render(<WorkspaceBarHarness changeSessionCwd={changeSessionCwd} currentCwd="/work/project-11" portal />)
+
+    pressAndRelease(screen.getByRole('button', { name: 'Project 11' }))
+
+    expect(await screen.findByRole('menuitem', { current: true, name: 'Project 11' })).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: 'Project 8' })).toBeTruthy()
+    expect(screen.queryByRole('menuitem', { name: 'Project 9' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'More projects' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Project 10' }))
+
+    await waitFor(() => expect(changeSessionCwd).toHaveBeenCalledWith('/work/project-10', undefined))
+    expect(setActiveProject).toHaveBeenCalledWith('proj-10')
+  })
+
   it('opens the directory picker without a stale defaultPath from a Home chat', async () => {
     const changeSessionCwd = vi.fn(async () => {})
     selectDesktopPaths.mockResolvedValueOnce(['/work/new-folder'])
@@ -219,4 +246,60 @@ describe('useWorkspaceStatusbarItem', () => {
     expect(screen.queryByRole('menuitem', { name: 'Docs Site' })).toBeNull()
     expect(screen.queryByRole('menuitem', { name: 'Change working directory' })).toBeNull()
   })
+
+  it.each([
+    ['classic statusbar', false],
+    ['portal statusbar', true]
+  ])(
+    'labels a folder by its name, not by a project that only has a chat filed from there, in %s (#164194)',
+    async (_surface, portal) => {
+      // Only the tree is loaded, as in the default sidebar at startup. A chat running in /home/me
+      // was filed into Reign Desktop, so the tree lists /home/me as one of its lanes.
+      $projectTree.set([
+        {
+          folders: ['/work/reign-desktop'],
+          id: 'proj-1',
+          label: 'Reign Desktop',
+          path: '/work/reign-desktop',
+          repos: [
+            { groups: [], id: '/home/me', label: 'me', path: '/home/me', sessionCount: 1 },
+            {
+              groups: [],
+              id: '/work/reign-desktop',
+              label: 'reign-desktop',
+              path: '/work/reign-desktop',
+              sessionCount: 1
+            }
+          ],
+          sessionCount: 2
+        },
+        {
+          folders: ['/work/docs-site'],
+          id: 'proj-2',
+          label: 'Docs Site',
+          path: '/work/docs-site',
+          repos: [],
+          sessionCount: 1
+        }
+      ])
+      // The check is a pixel icon in the portal shell and a Tabler icon in the classic one.
+      const tickedProjects = () =>
+        ['Reign Desktop', 'Docs Site'].filter(name =>
+          screen.getByRole('menuitem', { name }).querySelector('svg[data-pixel-icon="check"], svg.tabler-icon-check')
+        )
+
+      const { unmount } = render(<WorkspaceBarHarness currentCwd="/home/me" portal={portal} />)
+
+      pressAndRelease(screen.getByRole('button', { name: 'me' }))
+      await screen.findByRole('menuitem', { name: 'Reign Desktop' })
+      expect(tickedProjects()).toEqual([])
+
+      // Control: inside the project's own folder the label and the tick still follow the project.
+      unmount()
+      render(<WorkspaceBarHarness currentCwd="/work/reign-desktop/src" portal={portal} />)
+      pressAndRelease(screen.getByRole('button', { name: 'Reign Desktop' }))
+      await screen.findByRole('menuitem', { name: 'Docs Site' })
+      expect(tickedProjects()).toEqual(['Reign Desktop'])
+    }
+  )
 })

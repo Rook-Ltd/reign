@@ -99,7 +99,7 @@ def _pin_environment() -> None:
     from agent import environment_probe as env_probe
     env_probe.get_environment_probe_line = lambda **_k: ""  # type: ignore[assignment]
     # Render the canonical Linux schema without changing native host facts.
-    from tools import file_tools
+    from tools.builtin.files import tool as file_tools
     schema = file_tools.SEARCH_FILES_SCHEMA
     schema["description"] = schema["description"].replace(file_tools._MACOS_SEARCH_NOTE, "")
     # Workspace detection walks up from the cwd; the throwaway home sits under the host's temp

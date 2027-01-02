@@ -221,6 +221,10 @@ _REIGN_BEHAVIORAL_VARS = frozenset({
     # these, so production tests must not see them either.
     "REIGN_DASHBOARD_OAUTH_CLIENT_ID",
     "REIGN_DASHBOARD_PORTAL_URL",
+    # The dashboard's public URL moves every sign-in start to its host (``_public_host_redirect``).
+    # ``save_env_value`` publishes it into ``os.environ`` (test_webapp_access does), so without
+    # this an earlier file in a pooled worker sends a later file's ``/auth/login`` elsewhere.
+    "REIGN_DASHBOARD_PUBLIC_URL",
     "REIGN_CONFIG_BACKEND",
     "REIGN_CONFIG_REMOTE_URL",
     "REIGN_CONFIG_INSTANCE_ID",

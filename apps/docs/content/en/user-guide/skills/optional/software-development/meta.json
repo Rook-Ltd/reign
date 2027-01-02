@@ -1,0 +1,15 @@
+{
+  "title": "software-development",
+  "pages": [
+    "software-development-ast-grep",
+    "software-development-code-wiki",
+    "software-development-grill-me",
+    "software-development-inspecting-reign-desktop-dom",
+    "software-development-node-inspect-debugger",
+    "software-development-pr-lens",
+    "software-development-python-debugpy",
+    "software-development-reign-skill-authoring",
+    "software-development-rest-graphql-debug",
+    "software-development-subagent-driven-development"
+  ]
+}

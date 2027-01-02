@@ -1,5 +1,5 @@
 #!/usr/bin/env -S bash -c 'exec "$BASH" "$(dirname "$0")/run-in-reign-env" python3 "$0" "$@"'
-"""Regenerate website/docs/developer-guide/plugins/public-api.md from reign_cli/data/plugin_api.json.
+"""Regenerate apps/docs/content/en/developer-guide/plugins/public-api.md from reign_cli/data/plugin_api.json.
 
 The same file is the public list ``reign plugins validate`` checks plugin imports against, so the
 page and the warning cannot drift. ``--check`` writes nothing and exits 1 when the page is stale.
@@ -16,7 +16,7 @@ sys.path.append(str(ROOT))
 from reign_agent.compat.paths import current_path
 
 DATA = ROOT / current_path("reign_cli/data/plugin_api.json")
-OUT = ROOT / "website" / "docs" / "developer-guide" / "plugins" / "public-api.md"
+OUT = ROOT / "apps" / "docs" / "content" / "en" / "developer-guide" / "plugins" / "public-api.md"
 
 HEADER = """---
 sidebar_label: "Public plugin API"
@@ -28,6 +28,13 @@ description: "The Reign modules and names a plugin may import; reign plugins val
 <!-- tests/reign_cli/test_plugin_validate_private_imports.py fails when this page is stale. -->
 
 # Public plugin API
+
+:::caution[New Python plugins: import only `reign_sdk`]
+Import Reign code only from `reign_sdk` and its public submodules (see the
+[Python SDK guide](./sdk-guide.md)). The `agent.*`, `reign_cli.*`, `providers.*` and other module rows
+stay listed for existing `register(ctx)` plugins and for cases
+[outside the current SDK](./sdk-guide.md#outside-the-current-sdk).
+:::
 
 These are the Reign modules and names a plugin may import. `reign plugins validate` reads the same
 list (`reign_cli/data/plugin_api.json`) and warns, without failing, on any other import of a Reign

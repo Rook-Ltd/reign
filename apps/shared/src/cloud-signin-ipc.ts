@@ -23,6 +23,7 @@ export interface CloudSignInIpcFacts {
 
 /** Main's answer to a refusable invoke: always one of these, never a bare value. */
 export type ReignIpcResult<T> =
+  | { reignIpc: 'transfer-target-changed' }
   | { facts: CloudSignInIpcFacts; reignIpc: 'cloud-signin' }
   | { reignIpc: 'not-found'; message: string }
   | { reignIpc: 'ok'; value: T }
@@ -79,6 +80,10 @@ export function unwrapCloudSignInIpc<T>(result: ReignIpcResult<T>): T {
 
   if (result.reignIpc === 'not-found') {
     throw new Error(result.message)
+  }
+
+  if (result.reignIpc === 'transfer-target-changed') {
+    throw result
   }
 
   const rejection: CloudSignInIpcRejection = {

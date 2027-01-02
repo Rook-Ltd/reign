@@ -160,6 +160,9 @@ export async function startRemoteBackend(
         PYTHONPATH: REPO_ROOT,
         HOME: sandbox.home,
         REIGN_HOME: sandbox.reignHome,
+        // Each remote stands in for a different host. An inherited XDG_STATE_HOME
+        // would make concurrent servers contend for the same serve record.
+        REIGN_GATEWAY_LOCK_DIR: path.join(sandbox.root, 'gateway-locks'),
         REIGN_DASHBOARD_SESSION_TOKEN: token,
         GIT_NO_LAZY_FETCH: '1'
       },

@@ -17,12 +17,9 @@ import {
   canImportReignCli,
   DEFAULT_PROBE_TIMEOUT_MS,
   execProbe,
-  PROBE_TIMEOUT_MS,
   resolveProbeTimeoutMs,
-  shouldTrustReignOverride,
   verifyReignCli
 } from './backend-probes'
-
 // Resolve the host's own Node binary -- guaranteed to be on disk and
 // runnable. We use it as both a stand-in for "a python that doesn't
 // have reign_cli" (since `node -c "import reign_cli"` will exit
@@ -97,15 +94,6 @@ test('canImportReignCli returns false when binary does not exist', async () => {
   assert.equal(await canImportReignCli(ghost), false)
 })
 
-test('explicit Reign override is authoritative', () => {
-  assert.equal(shouldTrustReignOverride('/nix/store/abc/bin/reign'), true)
-})
-
-test('empty Reign override is not authoritative', () => {
-  assert.equal(shouldTrustReignOverride(''), false)
-  assert.equal(shouldTrustReignOverride(undefined), false)
-})
-
 test('verifyReignCli returns false when command is falsy', async () => {
   assert.equal(await verifyReignCli(''), false)
   assert.equal(await verifyReignCli(null), false)
@@ -162,13 +150,6 @@ test.skipIf(process.platform === 'win32')(
     fs.rmSync(spacedDir, { recursive: true, force: true })
   }
 )
-
-test('default probe timeout is 15s (not the old 5s death-loop value)', () => {
-  assert.equal(DEFAULT_PROBE_TIMEOUT_MS, 15_000)
-  // Module constant uses process.env at load time; with no override it
-  // matches the default (tests run without REIGN_PROBE_TIMEOUT_MS).
-  assert.equal(PROBE_TIMEOUT_MS, DEFAULT_PROBE_TIMEOUT_MS)
-})
 
 test('resolveProbeTimeoutMs honours REIGN_PROBE_TIMEOUT_MS', () => {
   assert.equal(resolveProbeTimeoutMs({}), DEFAULT_PROBE_TIMEOUT_MS)

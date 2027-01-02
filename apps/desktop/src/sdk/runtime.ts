@@ -11,6 +11,8 @@ import * as React from 'react'
 import * as jsxDevRuntime from 'react/jsx-dev-runtime'
 import * as jsxRuntime from 'react/jsx-runtime'
 
+import * as status from './status'
+
 import * as sdk from './index'
 
 // Resolved LAZILY, never as a module-scope literal. This module sits in an
@@ -26,6 +28,7 @@ import * as sdk from './index'
 function pluginNamespaces() {
   return {
     __REIGN_PLUGIN_SDK__: sdk,
+    __REIGN_PLUGIN_SDK_STATUS__: status,
     __REIGN_REACT__: React,
     __REIGN_REACT_JSX__: jsxRuntime,
     __REIGN_REACT_JSX_DEV__: jsxDevRuntime
@@ -60,6 +63,7 @@ let cached: Record<string, string> | null = null
 /** Specifier -> shim URL map for the runtime loader (longest keys first). */
 export function sdkImportMap(): Record<string, string> {
   cached ??= {
+    '@reign/plugin-sdk/status': shimUrl('__REIGN_PLUGIN_SDK_STATUS__'),
     '@reign/plugin-sdk': shimUrl('__REIGN_PLUGIN_SDK__'),
     'react/jsx-dev-runtime': shimUrl('__REIGN_REACT_JSX_DEV__'),
     'react/jsx-runtime': shimUrl('__REIGN_REACT_JSX__'),

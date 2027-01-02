@@ -16,7 +16,8 @@ import { servedByReignCloud } from '@/lib/reign-cloud-host'
 import type { UpdateTarget } from '@/lib/update-copy'
 import { $connection } from '@/store/session'
 
-function connectedToReignCloud(connection: ReignConnection | null): boolean {
+/** Native Desktop whose active backend is a Reign Cloud agent. */
+export function connectedToReignCloud(connection: ReignConnection | null): boolean {
   return connection?.mode === 'remote' && (connection.remoteKind === 'cloud' || isReignCloudUrl(connection.baseUrl))
 }
 

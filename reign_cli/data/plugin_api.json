@@ -2,7 +2,7 @@
   "_comment": [
     "The modules and names a plugin may import from Reign core. `reign plugins validate` warns on any other",
     "Reign import (reign_cli/plugin_validate_private_imports.py), and scripts/gen_plugin_api_docs.py renders",
-    "website/docs/developer-guide/plugins/public-api.md from this file.",
+    "apps/docs/content/en/developer-guide/plugins/public-api.md from this file.",
     "A `module` entry allows the module and its non-underscore names; `module:Name` allows that one name.",
     "Harvested from the Reign-module imports in the developer-guide and plugin docs, what PluginContext hands",
     "out, and the names those pages tell authors to call, raise, return or subclass. Re-harvest when they change."
@@ -51,6 +51,21 @@
         "reign_cli.plugin_provider_requests",
         "reign_constants",
         "reign_platform",
+        "reign_sdk",
+        "reign_sdk.commands",
+        "reign_sdk.context",
+        "reign_sdk.gemini",
+        "reign_sdk.hooks",
+        "reign_sdk.memory",
+        "reign_sdk.middleware",
+        "reign_sdk.models",
+        "reign_sdk.platform",
+        "reign_sdk.providers",
+        "reign_sdk.services",
+        "reign_sdk.surface",
+        "reign_sdk.terminal",
+        "reign_sdk.testing",
+        "reign_secret_port",
         "reign_state:AsyncSessionDB",
         "reign_state:DEFAULT_DB_PATH",
         "reign_state:DeletedWalGenerationError",
@@ -208,6 +223,13 @@
       ]
     },
     {
+      "source": "skill-catalog-provider.md (experimental synchronous catalog and skill-local provenance)",
+      "entries": [
+        "reign_cli.skill_catalog:SkillCatalogProvider",
+        "tools.skill_usage:skill_file_lock"
+      ]
+    },
+    {
       "source": "plugins/index.md § platform plugins: read session identity through the task-local context",
       "entries": [
         "gateway.session_context:get_session_env"
@@ -217,6 +239,12 @@
       "source": "plugin-llm-access.md § From the plugin's frontend: a plugin RPC method (`force=True` where secrets must never leave)",
       "entries": [
         "agent.redact:redact_sensitive_text"
+      ]
+    },
+    {
+      "source": "developer-guide/plugins/index.md § Asking your desktop half (ctx.request_client)",
+      "entries": [
+        "reign_cli.plugin_rpc:PluginClientRequestError"
       ]
     },
     {
@@ -231,6 +259,7 @@
         "reign_cli.plugin_session:turn_client",
         "reign_cli.plugin_session:turn_origin",
         "reign_cli.plugin_session:session_viewers",
+        "reign_cli.plugin_session:active_clients",
         "reign_cli.plugin_session:webhook_delivery_platforms"
       ]
     },
@@ -341,6 +370,12 @@
       "entries": [
         "reign_cli.config_effective:load_root_config",
         "reign_cli.config_effective:RootConfigUnavailable"
+      ]
+    },
+    {
+      "source": "plugins/index.md § Hold new work while Reign is paused",
+      "entries": [
+        "agent.estop:check_paused"
       ]
     }
   ]

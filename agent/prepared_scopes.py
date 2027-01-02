@@ -31,7 +31,7 @@ from contextvars import ContextVar
 from pathlib import Path
 from typing import Iterator, Literal, Optional
 
-from agent.secret_scope import env_file_generation
+from reign_cli.profile_env import env_file_generation
 from reign_cli.config_backend import config_write_generation
 from reign_constants import reign_home_key
 

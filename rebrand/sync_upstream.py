@@ -14,7 +14,7 @@ Reign's hand edits are carried by a three-way merge, not a patch file:
 where replay(ref) runs, in a throwaway git worktree at ref:
   1. copy rebrand/ + brand/ + plan into the worktree
   2. run rebrand/rebrand.py            (stages 1-5: delete, protect, replace, rename, post_replace)
-  3. run rebrand/place_images.py, then website/scripts/generate-skill-docs.py
+  3. run rebrand/place_images.py, then <docs>/scripts/generate-skill-docs.py (website/ or apps/docs/)
   4. regenerate uv.lock and npm lockfiles (--no-lockfiles to skip), then eslint --fix the JS
      workspaces and ruff --fix RUF022: hermes->reign renames reorder sorted imports, keys and
      __all__ lists, which the lint rules reject (--no-lint-fix to skip)
@@ -51,7 +51,7 @@ ROOT = Path(__file__).resolve().parent.parent
 REBRAND = ROOT / "rebrand"
 PY = ROOT / ".venv" / "bin" / "python"
 NEUTRAL_IMAGE_RE = re.compile(
-    r"website/static/img/(dashboard|docs|kanban-tutorial)/|telegram-botfather|unbroker|pet-egg|"
+    r"(website/static|apps/docs/public)/img/(dashboard|docs|kanban-tutorial)/|telegram-botfather|unbroker|pet-egg|"
     r"feature-(automation|connect|memory|sandbox)|session-source-folders|reign-achievements/docs"
 )
 LOCKFILE_RE = re.compile(r"(^|/)(uv\.lock|package-lock\.json)$")
@@ -83,6 +83,12 @@ def pnpm_cmd(wt: Path) -> list[str] | None:
     return ["npx", "-y", f"pnpm@{version}", "--dir", str(wt)]
 
 
+def docs_dir(wt: Path) -> Path:
+    """The docs site: website/ (Docusaurus) up to v1.0.x, apps/docs/ (Fumadocs) from v1.1.0.
+    v1.1.x still ships a website/ folder, but only for static/api, so look for package.json."""
+    return next((d for d in (wt / "website", wt / "apps/docs") if (d / "package.json").is_file()), wt / "apps/docs")
+
+
 # Package-manager installs: generous, but a hung registry must not stall the weekly job forever.
 NPM_TIMEOUT = 1800
 
@@ -100,7 +106,7 @@ def regenerate_lockfiles(wt: Path) -> None:
         subprocess.run(["npm", "install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund"],
                        cwd=wt / d, env=ENV, check=True, timeout=NPM_TIMEOUT)
     subprocess.run(["npx", "-y", "npm@12", "install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund"],
-                   cwd=wt / "website", env=ENV, check=True, timeout=NPM_TIMEOUT)
+                   cwd=docs_dir(wt), env=ENV, check=True, timeout=NPM_TIMEOUT)
 
 
 def replay(ref: str, wt: Path, args: argparse.Namespace) -> tuple[str, dict[str, int]]:
@@ -117,7 +123,7 @@ def replay(ref: str, wt: Path, args: argparse.Namespace) -> tuple[str, dict[str,
     print("  " + "\n  ".join(l for l in out.splitlines() if l.startswith(("deleted", "files ", "post_replace", "mode"))))
     hits = {m.group(2): int(m.group(1)) for m in re.finditer(r"^ +(\d+)  (post:.*)$", out, re.MULTILINE)}
     sh(str(PY), "rebrand/place_images.py", cwd=wt, quiet=True)
-    sh(str(PY), "website/scripts/generate-skill-docs.py", cwd=wt, quiet=True)
+    sh(str(PY), str((docs_dir(wt) / "scripts/generate-skill-docs.py").relative_to(wt)), cwd=wt, quiet=True)
     if args.lockfiles:
         print("  regenerating lockfiles")
         regenerate_lockfiles(wt)
@@ -234,8 +240,21 @@ def main() -> None:
         if base == new:
             sh("git", "checkout", reign_head, "--", wf, cwd=wt, quiet=True)
             print(f"  kept Reign's hand edit to {wf} (upstream left it unchanged)")
+            continue
+        # Both sides changed it: three-way merge the blobs, keep the result only if it is clean.
+        with tempfile.TemporaryDirectory() as td:
+            files = []
+            for name, sha in (("ours", ours), ("base", base), ("new", new)):
+                f = Path(td) / name
+                f.write_bytes(subprocess.run(["git", "cat-file", "blob", sha] if sha else ["true"], cwd=wt,
+                                             capture_output=True, check=True).stdout)
+                files.append(str(f))
+            m = subprocess.run(["git", "merge-file", "-p", *files], cwd=wt, capture_output=True, check=False)
+        if m.returncode == 0:
+            (wt / wf).write_bytes(m.stdout)
+            print(f"  merged Reign's hand edit to {wf} with upstream's change")
         else:
-            print(f"  DROPPED Reign's hand edit to {wf}: upstream changed it too; redo it or add a mapping rule")
+            print(f"  DROPPED Reign's hand edit to {wf}: it conflicts with upstream's change; redo it or add a mapping rule")
     manifests = [p for p in conflicted if p.endswith("package.json") or p.endswith("pyproject.toml")]
     relocked = args.lockfiles and not manifests
     if args.lockfiles and manifests:

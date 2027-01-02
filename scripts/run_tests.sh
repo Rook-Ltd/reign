@@ -341,6 +341,10 @@ _pf86="$(awk 'BEGIN { for (name in ENVIRON) if (tolower(name) == "programfiles(x
 #     tests/tools/test_docker_backend_real.py); remote-backends.yml points them at
 #     a throwaway sshd container and a small public image. The key is a
 #     per-run throwaway, never a credential.
+#   * REIGN_TEST_WORKER_SLOT is set by run_tests_parallel.py in every pytest
+#     process it starts; a runner nested inside one (a test of this script)
+#     must see it to skip the machine-wide worker-slot pool, since its parent
+#     file already holds a slot and waiting for another could deadlock.
 #
 # These are test-infrastructure knobs, not credentials — same class as the
 # REIGN_RUN_SLOW_PET_TESTS / REIGN_E2E_BROWSER / REIGN_RUN_E2E opt-ins
@@ -354,6 +358,7 @@ TEST_ENV=()
 for _test_var in REIGN_TEST_IMAGE REIGN_TEST_WORKERS REIGN_TEST_PATHS \
   REIGN_TEST_FILE_TIMEOUT REIGN_TEST_FILE_RETRIES REIGN_TEST_SLICE REIGN_TEST_FORKSERVER \
   REIGN_TEST_POOLED REIGN_TEST_BATCH_SIZE REIGN_TEST_SHUFFLE REIGN_TEST_POOLED_STRICT \
+  REIGN_TEST_WORKER_SLOT \
   SSL_CERT_FILE SSL_CERT_DIR REIGN_GATEWAY_LOCK_DIR REIGN_E2E_REQUIRE_TUI CI GITHUB_ACTIONS \
   REIGN_E2E_WINDOWS_INSTALL REIGN_E2E_MACHINE_ROOT REIGN_E2E_PROFILES_ROOT REIGN_E2E_ARTIFACTS \
   REIGN_E2E_STRICT_ACCEPTANCE REIGN_E2E_UPGRADE_BASE REIGN_E2E_N1_REF \
