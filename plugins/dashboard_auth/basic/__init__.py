@@ -482,4 +482,8 @@ def register(ctx) -> None:
     LAST_SKIP_REASON = ""
     kwargs, LAST_SKIP_REASON = register_provider(ctx, logger, _TAG, BasicAuthProvider, _settings)
     if kwargs is not None:
-        logger.info("dashboard-auth-basic: registered password provider (users=%s)", ", ".join(sorted(kwargs["users"])))
+        # Not the usernames themselves: they often come from the same credential file as the passwords, and the
+        # log is shared (``reign debug share --nous``). Fingerprints still tell configured users apart.
+        logger.info(
+            "dashboard-auth-basic: registered password provider (username-sha12=%s)",
+            ", ".join(hashlib.sha256(u.encode("utf-8")).hexdigest()[:12] for u in sorted(kwargs["users"])))

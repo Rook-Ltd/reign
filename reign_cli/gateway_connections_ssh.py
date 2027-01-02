@@ -15,6 +15,7 @@ and spawns anew.
 from __future__ import annotations
 
 import hashlib
+import logging
 import os
 import re
 import secrets
@@ -25,6 +26,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from reign_cli.gateway_connections_normalize import ConnectionStoreBusy
 from reign_cli.gateway_connections_ssh_remote import (
     DEFAULT_READY_TIMEOUT_S,
     ConnectDeps,
@@ -40,11 +42,14 @@ from reign_cli.gateway_connections_ssh_transport import (
     build_exec_args,
     control_socket_path,
     default_control_dir,
-    login_shell_quote,
     pick_local_port,
     resolve_ssh_binary,
 )
+from reign_cli.machine_notes import REIGN_PRESENCE_SH, reign_presence, note_reign
+from terminal_backends.remote_common import login_shell_quote
 from utils.atomic_rename import publish_file_exclusive
+
+logger = logging.getLogger(__name__)
 
 __all__ = ["SshReachError", "SshTarget", "close_all", "disconnect", "ensure_tunnel", "tunnel_status"]
 
@@ -244,12 +249,26 @@ def _bootstrap(connection: dict, root: Path, previous: _Tunnel | None) -> SshTar
             probe_reuse_proof=_probe_reuse_proof, profile=str(connection.get("remoteProfile") or ""),
             remote_reign_path=str(connection.get("remoteReignPath") or ""), reuse_token=reuse_token,
             ready_timeout_s=DEFAULT_READY_TIMEOUT_S))
-    except BaseException:
+    except BaseException as exc:
+        if isinstance(exc, SshReachError) and exc.kind == "reign-not-found":
+            _note_reign(connection, root, ssh)
         ssh.close()
         raise
+    if connection.get("agentToolsOnly"):
+        _note_reign(connection, root, ssh)
     tunnel = _Tunnel(ssh, oid, connected, str(connection.get("host") or ""), _fingerprint(connection))
     _tunnels[connection_id] = tunnel
     return _target(tunnel)
+
+
+def _note_reign(connection: dict, root: Path, ssh: SshConnection) -> None:
+    """Settle, in one answer, whether the machine has Reign; an unsettled one keeps its note."""
+    try:
+        present = reign_presence(ssh.exec(REIGN_PRESENCE_SH).strip().splitlines()[-1:])
+        if present is not None:
+            note_reign(connection, root, present)
+    except (SshReachError, ConnectionStoreBusy, OSError) as exc:
+        logger.warning("Could not note whether SSH machine %r has Reign: %s", connection["id"], exc)
 
 
 def disconnect(connection_id: str) -> bool:

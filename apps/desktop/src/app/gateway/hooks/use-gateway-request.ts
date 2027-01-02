@@ -3,7 +3,7 @@ import { isGatewayReauthRequired } from '@reign/shared'
 import { useCallback, useEffect, useRef } from 'react'
 
 import { resolveDesktopGatewayWsUrl } from '@/lib/gateway-ws-url'
-import { RECONNECT_ATTEMPT_TIMEOUT_MS, withTimeout } from '@/lib/with-timeout'
+import { localTicketWaitMs, RECONNECT_ATTEMPT_TIMEOUT_MS, withTimeout } from '@/lib/with-timeout'
 import type { ReignGateway } from '@/reign'
 import {
   BACKEND_TRANSITION_MAX_MS,
@@ -21,6 +21,7 @@ import {
 } from '@/store/gateway'
 import { type PrimaryGatewayRecoveryResult, recoverRegisteredPrimaryGateway } from '@/store/gateway-reconnect'
 import { probeLauncherTransition } from '@/store/launcher-transition'
+import { $activeGatewayProfile } from '@/store/profile'
 import { $gatewayState, setConnection } from '@/store/session'
 
 type DesktopConnection = Awaited<ReturnType<NonNullable<typeof window.reignDesktop>['getConnection']>>
@@ -60,11 +61,11 @@ async function recoverUnregisteredPrimaryGateway(existing: ReignGateway): Promis
       return { gateway: null, reauthError: null }
     }
 
-    setConnection(conn)
+    setConnection(conn, $activeGatewayProfile.get())
 
     const wsUrl = await withTimeout(
       resolveDesktopGatewayWsUrl(desktop, conn),
-      RECONNECT_ATTEMPT_TIMEOUT_MS,
+      RECONNECT_ATTEMPT_TIMEOUT_MS + localTicketWaitMs(conn),
       'Timed out re-minting the gateway WebSocket URL'
     )
 

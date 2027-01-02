@@ -1492,6 +1492,13 @@ post_replace:
       - plain: "    expect(elapsed).toBeLessThan(2500)"
         with:  "    expect(elapsed).toBeLessThan(10_000)"
 
+  # The rename puts ReignGateway after ProfileScope; oxlint's sort-named-imports fails on it.
+  - files:
+      - "apps/desktop/src/lib/model-options.ts"
+    replace:
+      - plain: "type ReignGateway, type ProfileScope } from '@/reign'"
+        with:  "type ProfileScope, type ReignGateway } from '@/reign'"
+
 # Files whose Reign state is fully produced by the rules above (or whose overlay hunks are
 # obsolete); make_overlay.py never puts them in the overlay.
 overlay_exclude:

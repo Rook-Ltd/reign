@@ -55,7 +55,7 @@ from reign_cli.gateway_connections_normalize import (
     upsert_connection,
 )
 from reign_cli.machine_facts import normalize_description
-from reign_cli.machine_notes import ssh_target, update_note, with_notes
+from reign_cli.machine_notes import note_reign, ssh_target, update_note, with_notes
 from utils import atomic_json_write
 
 __all__ = [
@@ -333,10 +333,12 @@ def save_connection(payload: dict) -> tuple[dict, dict]:
     return _public_connection(with_notes([entry], root)[0]), _noted(registry)
 
 
-def save_machine_facts(measured: dict, facts: dict) -> None:
+def save_machine_facts(measured: dict, facts: dict, reign_present: Optional[bool] = None) -> None:
     """Record what a probe of the ssh row *measured* found, bound to the address it was reached on."""
     if find_connection(measured["id"]) is not None:
         update_note(measured["id"], store_path().parent, facts=facts, target=ssh_target(measured))
+        if reign_present is not None:
+            note_reign(measured, store_path().parent, reign_present)
 
 
 def mutate_registry(change: Callable[[dict], tuple[dict, Any]]) -> dict:

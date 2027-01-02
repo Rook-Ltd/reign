@@ -10,6 +10,7 @@ from . import (
     display,
     events,
     groups_bot_relay,
+    reign_mail,
     i18n,
     liveness,
     machine,

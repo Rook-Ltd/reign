@@ -25,6 +25,7 @@ export interface CloudSignInIpcFacts {
 export type ReignIpcResult<T> =
   | { reignIpc: 'transfer-target-changed' }
   | { facts: CloudSignInIpcFacts; reignIpc: 'cloud-signin' }
+  | { reignIpc: 'gateway-reauth'; message: string }
   | { reignIpc: 'not-found'; message: string }
   | { reignIpc: 'ok'; value: T }
 
@@ -39,6 +40,12 @@ export interface CloudSignInIpcRejection {
 
 export function ipcOk<T>(value: T): ReignIpcResult<T> {
   return { reignIpc: 'ok', value }
+}
+
+/** The gateway rejected the OAuth session; only a new sign-in ends it. Carried as a variant because an
+ *  Error's `needsOauthLogin` does not survive the invoke. */
+export function ipcGatewayReauth(message: string): ReignIpcResult<never> {
+  return { reignIpc: 'gateway-reauth', message }
 }
 
 export function ipcNotFound(message: string): ReignIpcResult<never> {
@@ -84,6 +91,12 @@ export function unwrapCloudSignInIpc<T>(result: ReignIpcResult<T>): T {
 
   if (result.reignIpc === 'transfer-target-changed') {
     throw result
+  }
+
+  if (result.reignIpc === 'gateway-reauth') {
+    // A plain object, like the cloud refusal: an Error's own fields do not cross contextBridge, and
+    // `isGatewayReauthRequired` reads `needsOauthLogin` off any object.
+    throw { message: result.message, name: 'GatewayReauthRequiredError', needsOauthLogin: true }
   }
 
   const rejection: CloudSignInIpcRejection = {

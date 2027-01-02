@@ -1,7 +1,7 @@
 """Plugin discovery: directory scanning, entry-point manifests, and the enable/disable gate.
 
-Split out of :mod:`reign_cli.plugins`. Names that tests patch on the origin
-(``get_bundled_plugins_dir``, ``_env_enabled``) are looked up lazily through it.
+Split out of :mod:`reign_cli.plugins`. ``get_bundled_plugins_dir``, which tests patch on the origin, is
+looked up lazily through it.
 """
 
 from __future__ import annotations
@@ -24,6 +24,7 @@ from reign_cli.plugins_manifest import (
 )
 from reign_cli.plugin_identity import BUNDLED_OWN_DISCOVERY, is_skipped_plugin_dir, keyed_identity, plugin_listed
 from reign_cli.relay_plugin_cutover import LEGACY_RELAY_PLUGIN_KEYS, RELAY_PLUGINS_CONFIG_ENV
+from utils import env_var_enabled
 
 logger = logging.getLogger("reign_cli.plugins")
 
@@ -180,6 +181,11 @@ def scan_directory(
     return manifests
 
 
+def project_plugins_dir() -> Optional[Path]:
+    """``./.reign/plugins`` of the current folder when ``REIGN_ENABLE_PROJECT_PLUGINS`` opts in, else None."""
+    return Path.cwd() / ".reign" / "plugins" if env_var_enabled("REIGN_ENABLE_PROJECT_PLUGINS") else None
+
+
 def collect_directory_manifests(user_home: Optional[Path] = None) -> list[PluginManifest]:
     """Read directory manifests in full-discovery order (bundled top-level, bundled/platforms, user, opt-in
     project) without loading or mutating anything, so startup probes share the exact precedence/containment
@@ -202,8 +208,7 @@ def collect_directory_manifests(user_home: Optional[Path] = None) -> list[Plugin
     user_dir = (user_home or get_reign_home()) / "plugins"
     logger.debug("Scanning user plugins: %s", user_dir)
     _scan("user", user_dir, "user")
-    if _origin._env_enabled("REIGN_ENABLE_PROJECT_PLUGINS"):
-        project_dir = Path.cwd() / ".reign" / "plugins"
+    if (project_dir := project_plugins_dir()) is not None:
         logger.debug("Scanning project plugins: %s", project_dir)
         _scan("project", project_dir, "project")
     else:

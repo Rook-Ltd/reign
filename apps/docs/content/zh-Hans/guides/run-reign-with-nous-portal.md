@@ -151,7 +151,7 @@ reign portal tools
 ```bash
 reign setup voice
 # → 为 TTS 选择 "Nous Subscription"
-# → 选择语音转文字后端（本地 faster-whisper 免费，无需配置）
+# → 选择语音转文字后端（本地转录免费，无需配置）
 ```
 
 之后在任何消息平台会话中（Telegram、Discord、Signal 等），发送语音消息，Reign 将转录内容、生成回复并以合成语音回复——全部通过你的 Portal 订阅完成。

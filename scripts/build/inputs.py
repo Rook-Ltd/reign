@@ -13,6 +13,8 @@ RESOURCE_ENV = {
     "optional-skills": "REIGN_OPTIONAL_SKILLS",
     "plugins": "REIGN_BUNDLED_PLUGINS",
     "locales": "REIGN_BUNDLED_LOCALES",
+    "agent-catalog": "REIGN_BUNDLED_AGENT_CATALOG",
+    "plugin-catalog": "REIGN_BUNDLED_PLUGIN_CATALOG",
 }
 
 

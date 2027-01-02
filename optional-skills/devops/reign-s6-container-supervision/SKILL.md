@@ -180,5 +180,4 @@ Check whether something is invoking `s6-svscanctl -t` or `/run/s6/basedir/bin/ha
 
 ## Related skills
 
-- `reign-dev`: General reign codebase navigation
-- `reign-tool-quirks`: Specific Reign-tool workarounds (sed/grep/etc.) — load when debugging the s6 stack's interaction with reign built-in tools.
+- `reign`: Reign commands, configuration and troubleshooting

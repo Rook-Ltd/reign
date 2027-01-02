@@ -1282,8 +1282,12 @@ def test_desktop_environment_precedence(monkeypatch, explicit, configured, detec
         monkeypatch.setenv('REIGN_DESKTOP_PASSWORD_STORE', explicit)
     env, _ = main_desktop._desktop_launch_env(_ns())
     assert env['REIGN_DESKTOP_PASSWORD_STORE'] == expected
-    assert env['ELECTRON_OZONE_PLATFORM_HINT'] == 'x11'
+    assert env['ELECTRON_OZONE_PLATFORM_HINT'] == env['REIGN_DESKTOP_OZONE_HINT'] == 'x11'
+    monkeypatch.setattr('reign_cli.config.load_config', lambda: {'desktop': {'password_store': configured}})
+    env, _ = main_desktop._desktop_launch_env(_ns())  # the app must learn that `auto` was decided
+    assert env['ELECTRON_OZONE_PLATFORM_HINT'] == env['REIGN_DESKTOP_OZONE_HINT'] == 'auto'
     monkeypatch.setenv('ELECTRON_OZONE_PLATFORM_HINT', 'wayland')
+    assert 'REIGN_DESKTOP_OZONE_HINT' not in main_desktop._desktop_launch_env(_ns())[0]
     assert main_desktop._desktop_launch_env(_ns())[0]['ELECTRON_OZONE_PLATFORM_HINT'] == 'wayland'
 
 

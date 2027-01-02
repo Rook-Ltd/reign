@@ -292,6 +292,8 @@ Reign has been suspended. Run `fg` to bring Reign back.
 
 在 shell 中输入 `fg` 即可从中断处恢复会话。Windows 不支持此功能。
 
+如果 Reign 不是由 shell 启动的（`tmux new-session reign`、`ssh -t host reign`、直接运行 `reign` 的终端配置），就没有任何东西能用 `fg` 把它恢复，因此 Ctrl+Z 会让会话继续运行并给出说明。要使用 Ctrl+Z，请从 shell 提示符启动 Reign。
+
 ## 工具进度显示
 
 CLI 在 agent 工作时显示动态反馈：

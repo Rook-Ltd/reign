@@ -6,15 +6,14 @@ import { expect, test } from 'vitest'
 
 import { runGatewayEnsure, runGatewayOwnerRestart } from './local-gateway'
 
-// A real bounded client against a fake `reign`: `new` knows `--detach`; `old` predates it and
-// rejects it the way argparse does. Each run appends its argv, so the test reads what was executed.
-async function fakeReign(kind: 'new' | 'old') {
+// A real bounded client against a fake `reign` that rejects the flags in `unknown` the way argparse
+// does, all in one message. Each run appends its argv, so the test reads what was executed.
+async function fakeReign(unknown: string[]) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'gw-detach-'))
   const calls = path.join(dir, 'calls')
 
-  const reject = kind === 'old'
-    ? 'case " $* " in *" --detach "*) echo "reign: error: unrecognized arguments: --detach" >&2; exit 2;; esac\n'
-    : ''
+  const reject = `bad=""\nfor a in "$@"; do case " ${unknown.join(' ')} " in *" $a "*) bad="$bad $a";; esac; done\n`
+    + 'if [ -n "$bad" ]; then echo "reign: error: unrecognized arguments:$bad" >&2; exit 2; fi\n'
 
   const bin = path.join(dir, 'reign')
   await fs.writeFile(bin, `#!/bin/sh\necho "$*" >> "${calls}"\n${reject}echo "✓ restarted"\n`, { mode: 0o755 })
@@ -23,20 +22,23 @@ async function fakeReign(kind: 'new' | 'old') {
   return { run, calls: async () => (await fs.readFile(calls, 'utf8')).trim().split('\n') }
 }
 
-test.skipIf(process.platform === 'win32')('a stale-owner restart asks for a detached replacement', async () => {
-  const reign = await fakeReign('new')
+test.skipIf(process.platform === 'win32')('a stale-owner restart lets live work finish and asks for a detached replacement', async () => {
+  const reign = await fakeReign([])
   const result = await runGatewayOwnerRestart(reign.run, 'work')
 
   expect(result.code).toBe(0)
-  expect(await reign.calls()).toEqual(['--profile work gateway restart --detach'])
+  expect(await reign.calls()).toEqual(['--profile work gateway restart --when-idle --detach'])
 })
 
-// apps/desktop/AGENTS.md "Compatibility": a runtime older than `--detach` still restarts (its old
-// behaviour, which works under a service) instead of failing on the flag and leaving the stale owner.
-test.skipIf(process.platform === 'win32')('a runtime that predates --detach still restarts the owner', async () => {
-  const reign = await fakeReign('old')
+// apps/desktop/AGENTS.md "Compatibility": a runtime older than a flag still restarts the way it knows
+// instead of failing on the flag and leaving the stale owner.
+test.skipIf(process.platform === 'win32').each([
+  { unknown: ['--when-idle'], retry: '--profile default gateway restart --detach' },
+  { unknown: ['--when-idle', '--detach'], retry: '--profile default gateway restart' }
+])('a runtime that predates $unknown still restarts the owner', async ({ unknown, retry }) => {
+  const reign = await fakeReign(unknown)
   const result = await runGatewayOwnerRestart(reign.run, 'default')
 
   expect(result.code).toBe(0)
-  expect(await reign.calls()).toEqual(['--profile default gateway restart --detach', '--profile default gateway restart'])
+  expect(await reign.calls()).toEqual(['--profile default gateway restart --when-idle --detach', retry])
 })

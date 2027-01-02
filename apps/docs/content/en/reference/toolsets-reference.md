@@ -102,12 +102,11 @@ Platform toolsets define the complete tool configuration for a deployment target
 | `reign-matrix` | Same as `reign-cli`. |
 | `reign-mattermost` | Same as `reign-cli`. |
 | `reign-email` | Same as `reign-cli`. |
-| `reign-sms` | Same as `reign-cli`. |
 | `reign-bluebubbles` | Same as `reign-cli`. |
 | `reign-webhook` | Restricted safe subset — only `web_search`, `web_extract`, `vision_analyze`, and `clarify`. Webhook-triggered runs get no terminal, file, or browser access. |
 | `reign-gateway` | Internal gateway orchestrator toolset — union of every `reign-<platform>` toolset; used when the gateway needs to accept any message source. |
 
-Platforms provided by plugins get an implicit `reign-<platform>` bundle that is not part of `reign-gateway`. For example, `reign-homeassistant`, `reign-yuanbao`, `reign-dingtalk`, `reign-feishu`, `reign-wecom` / `reign-wecom-callback`, `reign-weixin` and `reign-qqbot` still resolve once the `homeassistant` / `yuanbao` / `dingtalk` / `feishu` / `wecom` / `weixin` / `qqbot` catalog plugin is installed (`weixin` is installed by default), but they are no longer built-in toolsets.
+Platforms provided by plugins get an implicit `reign-<platform>` bundle that is not part of `reign-gateway`. For example, `reign-homeassistant`, `reign-yuanbao`, `reign-dingtalk`, `reign-feishu`, `reign-wecom` / `reign-wecom-callback`, `reign-weixin`, `reign-sms` and `reign-qqbot` still resolve once the `homeassistant` / `yuanbao` / `dingtalk` / `feishu` / `wecom` / `weixin` / `sms` / `qqbot` catalog plugin is installed (`weixin` is installed by default), but they are no longer built-in toolsets.
 
 ## Dynamic Toolsets
 
@@ -129,7 +128,7 @@ In `platform_toolsets.<platform>`, a list that names no MCP server gets every en
 
 ### Plugin toolsets
 
-Plugins can register their own toolsets via `ctx.register_tool()` during plugin initialization. These appear alongside built-in toolsets and can be enabled/disabled the same way.
+Plugins can declare their own toolsets with [`@plugin.tool(toolset="name")`](../developer-guide/plugins/sdk/plugin.md#plugin-tool); start with the [Python SDK guide](../developer-guide/plugins/sdk-guide.md). These appear alongside built-in toolsets and can be enabled/disabled the same way.
 
 The Reign Mobile plugin, installed by default, adds the `mobile_device` toolset: 16 tools that reach a paired phone once the user grants access on it. See [`mobile_device` toolset](./tools-reference.md#mobile_device-toolset-reign-mobile-plugin).
 
@@ -146,7 +145,7 @@ platform_toolsets:
   cli: [file, terminal, code_execution, web, vision]
 ```
 
-Plugins can create new toolsets in code by registering tools under a toolset name with `ctx.register_tool()` (see [Plugin toolsets](#plugin-toolsets)).
+Plugins can create new toolsets in code by declaring tools under a toolset name with `@plugin.tool(toolset="name")` (see [Plugin toolsets](#plugin-toolsets)).
 
 ### Wildcards
 

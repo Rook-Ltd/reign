@@ -1,6 +1,7 @@
 import { Box, Text, useStdout } from '@reign/ink'
 import { mix } from '@reign/shared/color'
 import type { SessionInfo } from '@reign/shared/gateway-types'
+import { clipUnits } from '@reign/shared/text-clip'
 import { useEffect, useState } from 'react'
 import unicodeSpinners from 'unicode-animations'
 
@@ -62,7 +63,7 @@ const TAG_TINY = 'Rook'
 const HIDE_BELOW = 34
 const COMPACT_FROM = 58
 
-const clip = (s: string, w: number) => (w <= 0 ? '' : s.length > w ? `${s.slice(0, Math.max(0, w - 1))}…` : s)
+const clip = (s: string, w: number) => (w <= 0 ? '' : s.length > w ? `${clipUnits(s, w - 1)}…` : s)
 
 const centerIn = (s: string, w: number) => {
   const f = clip(s, w)

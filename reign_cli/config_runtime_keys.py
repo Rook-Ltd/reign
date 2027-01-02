@@ -34,6 +34,12 @@ CORE_RUNTIME_KEYS: dict[str, str] = {
     # Open dict read by available_personalities(); root ``personalities`` is the schema twin.
     "agent.personalities": "reign_cli/personality.py available_personalities()",
     "dashboard.sessions": "reign_cli/web_server_session_relay.py sessions_mode() (legacy|gateway; unset = gateway, legacy on Reign Cloud)",
+    "agent.reasoning_effort": "reign_constants.py resolve_reasoning_config() and every surface's session build",
+    "display.busy_ack_enabled": "gateway/run.py _DISPLAY_ENV_BRIDGE",
+    "display.busy_text_mode": "gateway/run.py _DISPLAY_ENV_BRIDGE",
+    **{f"terminal.{key}": "reign_cli/terminal_env.py TERMINAL_CONFIG_ENV_MAP" for key in (
+        "docker_orphan_reaper", "docker_persist_across_processes", "lifetime_seconds", "sandbox_dir",
+        "ssh_host", "ssh_key", "ssh_port", "ssh_user")},
 }
 
 

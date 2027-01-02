@@ -25,7 +25,7 @@ from typing import Any, List, NoReturn, Optional, Tuple
 
 from packaging.requirements import Requirement
 
-from reign_constants import display_reign_home, get_reign_home
+from reign_constants import display_reign_home, get_reign_home, secure_parent_dir
 from utils import atomic_write_text
 
 # Pinned legacy logger name so operator log filters keep matching (see adapter.py).
@@ -199,7 +199,7 @@ def _write_private_json(path: Path, data: Any) -> None:
     """Atomically write JSON with 0o600 permissions (0o700 parent) where supported."""
     from reign_constants import mkdir_under_reign_home
     mkdir_under_reign_home(path.parent)
-    _chmod_quiet(path.parent, 0o700)
+    secure_parent_dir(path)  # the legacy files sit directly in REIGN_HOME, which may misresolve to ``/``
     # mkstemp's 0o600 temp + atomic rename never exposes the token at process umask.
     atomic_write_text(path, json.dumps(data, indent=2, ensure_ascii=False), create_mode=0o600)
     _chmod_quiet(path, stat.S_IRUSR | stat.S_IWUSR)

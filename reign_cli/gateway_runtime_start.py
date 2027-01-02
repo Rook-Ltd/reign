@@ -58,7 +58,10 @@ DAEMON_STRIPPED_ENV = (
     "REIGN_KANBAN_GOAL_MAX_TURNS", "REIGN_KANBAN_DB", "REIGN_KANBAN_WORKSPACES_ROOT",
     "REIGN_KANBAN_BOARD", "REIGN_TENANT", "REIGN_SESSION_SOURCE_EXPLICIT", "REIGN_TURN_AUTHOR",
     # Human-presence/one-shot markers: inherited, every messaging/cron turn would read as attended or -q.
-    "REIGN_INTERACTIVE", "REIGN_GATEWAY_SESSION", "REIGN_SINGLE_QUERY_SESSION",
+    "REIGN_INTERACTIVE", "REIGN_GATEWAY_SESSION", "REIGN_SINGLE_QUERY_SESSION", "REIGN_CRON_SCRIPT",
+    # Inherited, a cron script's own `reign -z` would read as started by the turn (or delegate) that started
+    # the daemon. The delegate marker also fences Kanban writes: strip it only while the board pins above go too.
+    "REIGN_TURN_LINEAGE", "REIGN_DELEGATED_CHILD_CONTEXT",
     "REIGN_EPHEMERAL_SYSTEM_PROMPT", "REIGN_PREFILL_MESSAGES_FILE", "REIGN_INFERENCE_PROVIDER",
     "REIGN_ENABLE_PROJECT_PLUGINS", "REIGN_TUI_CLIENT_ENV", "REIGN_SERVE_HEADLESS", *SUPERVISOR_MARKER_ENV,
 )

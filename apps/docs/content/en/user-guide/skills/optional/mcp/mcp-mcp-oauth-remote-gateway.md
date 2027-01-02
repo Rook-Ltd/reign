@@ -385,5 +385,5 @@ tools. Refresh happens automatically before `expires_in` elapses.
 
 ## Related
 
-- `native-mcp` — general guide to configuring MCP in Reign. Authoritative config reference lives there.
+- `skill_view("reign", file_path="references/native-mcp.md")` — general guide to configuring MCP in Reign. Authoritative config reference lives there.
 - `mcporter` — the external CLI bridge, for ad-hoc MCP calls outside of Reign' config.

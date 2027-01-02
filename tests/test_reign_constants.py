@@ -722,13 +722,15 @@ class TestProjectVenvDirOutOfTree:
         assert reign_constants.project_venv_dir(checkout) == checkout / ".venv"
 
 
-@pytest.mark.parametrize("name", ["REIGN_MANAGED_DIR", "reign_managed_dir", "Reign_Home", "REIGN_HOME"])
+@pytest.mark.parametrize("name", ["REIGN_MANAGED_DIR", "reign_managed_dir", "Reign_Home", "REIGN_HOME",
+                                  "REIGN_BUNDLED_AGENT_CATALOG", "reign_bundled_plugin_catalog"])
 def test_is_launch_only_env_key_folds_case(name):
     """Windows env names are case-insensitive, so every guard must fold case (#135200)."""
     assert reign_constants.is_launch_only_env_key(name)
 
 
-@pytest.mark.parametrize("name", ["REIGN_MANAGED_DIRX", "REIGN_HOMEDIR", "PATH", ""])
+@pytest.mark.parametrize("name", ["REIGN_MANAGED_DIRX", "REIGN_HOMEDIR", "PATH", "",
+                                  "REIGN_BUNDLED_PLUGINS", "REIGN_BUNDLED_SKILLS", "REIGN_BUNDLED_LOCALES"])
 def test_is_launch_only_env_key_rejects_other_names(name):
     assert not reign_constants.is_launch_only_env_key(name)
 

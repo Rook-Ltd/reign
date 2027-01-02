@@ -23,6 +23,7 @@ vi.mock('@/reign', () => ({
 vi.mock('@/i18n', () => ({
   useI18n: () => ({
     t: {
+      common: { suggestions: 'Suggestions' },
       settings: {
         appearance: {
           chatFontDesc: 'Choose a font.',

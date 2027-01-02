@@ -42,7 +42,8 @@ loads, or the managed one), or the process environment. If a `secrets:` source
 start. The same holds for `REIGN_PORTAL_BASE_URL`, `NOUS_PORTAL_BASE_URL` and
 `REIGN_SHARED_AUTH_DIR` (they decide where the Cloud token is read and sent).
 A multi-agent process (gateway, dashboard) that serves an agent whose
-`secrets:` source supplies one of these names refuses to serve that agent.
+`secrets:` source supplies one of these names refuses to serve that agent. A
+top-level line with one of these names in the served config is ignored.
 
 A Reign process started for another agent (a `reign -p <name>` worker, a
 agent's cron job or chat child) keeps the `REIGN_CONFIG_*` deployment of the

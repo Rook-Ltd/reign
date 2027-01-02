@@ -97,7 +97,6 @@ reign tools                            # curses UI to enable/disable per platfor
 | `reign-matrix` | 与 `reign-cli` 相同。 |
 | `reign-mattermost` | 与 `reign-cli` 相同。 |
 | `reign-email` | 与 `reign-cli` 相同。 |
-| `reign-sms` | 与 `reign-cli` 相同。 |
 | `reign-bluebubbles` | 与 `reign-cli` 相同。 |
 | `reign-webhook` | 与 `reign-cli` 相同。 |
 | `reign-gateway` | 内部 gateway 编排器工具集——所有 `reign-<platform>` 工具集的并集；当 gateway 需要接受任意消息来源时使用。 |

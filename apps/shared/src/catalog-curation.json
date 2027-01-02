@@ -24,6 +24,7 @@
       "blender",
       "touchdesigner",
       "reign-telegram-business"
-    ]
+    ],
+    "agents": ["game-development-studio", "x-pulse", "inbox-manager", "pr-supervisor", "qa-walker", "research-desk"]
   }
 }

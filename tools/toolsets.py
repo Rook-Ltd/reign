@@ -230,7 +230,6 @@ TOOLSETS = {
     "reign-email": _bundle("Email bot toolset - interact with Reign via email (IMAP/SMTP)"),
     "reign-mattermost": _bundle("Mattermost bot toolset - self-hosted team messaging (full access)"),
     "reign-matrix": _bundle("Matrix bot toolset - decentralized encrypted messaging (full access)"),
-    "reign-sms": _bundle("SMS bot toolset - interact with Reign via SMS (Twilio)"),
     "reign-webhook": _ts("Webhook toolset - receive and process external webhook events", _REIGN_WEBHOOK_SAFE_TOOLS),
     "reign-gateway": _ts(
         "Gateway toolset - union of all messaging platform tools",
@@ -238,7 +237,7 @@ TOOLSETS = {
         includes=[
             "reign-telegram", "reign-discord", "reign-whatsapp", "reign-slack",
             "reign-signal", "reign-bluebubbles", "reign-email",
-            "reign-sms", "reign-mattermost", "reign-matrix",
+            "reign-mattermost", "reign-matrix",
             "reign-webhook",
         ],
     ),
@@ -249,7 +248,8 @@ TOOLSETS = {
 # resolves to the core tools it carried; they stay out of TOOLSETS, ``reign-gateway`` and every listing so no
 # surface advertises an adapter core no longer ships.
 RETIRED_CORE_BUNDLES = {"reign-weixin": _bundle("Weixin toolset (retired; Weixin is the weixin plugin)"),
-                        "reign-qqbot": _bundle("QQ Bot toolset (retired; QQ Bot is the qqbot plugin)")}
+                        "reign-qqbot": _bundle("QQ Bot toolset (retired; QQ Bot is the qqbot plugin)"),
+                        "reign-sms": _bundle("SMS toolset (retired; SMS is the sms plugin)")}
 
 # Toolset -> the session platforms it exists for, from the specs that carry ``platforms``.
 TOOLSET_SESSION_PLATFORMS = {name: spec["platforms"] for name, spec in TOOLSETS.items() if "platforms" in spec}

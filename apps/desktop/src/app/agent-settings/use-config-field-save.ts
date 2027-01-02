@@ -1,7 +1,8 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { type QueryClient, useQueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
 
-import { saveReignConfigRecord } from '@/reign'
+import { getReignConfigSchema, saveReignConfigRecord } from '@/reign'
+import { desktopMetricsEnabledFor, recordSettingsSaved } from '@/store/desktop-metrics'
 import type { ReignConfigRecord } from '@/types/reign'
 
 import { reignConfigKey, useReignConfigRecord } from '../hooks/use-config-record'
@@ -13,6 +14,37 @@ import type { AgentRouteOwner } from './data'
 export interface ConfigFieldWrite {
   key: string
   value: unknown
+}
+
+/** Counts a saved pick the way the full settings page counts the same edit (config-settings.tsx): only
+ *  keys the owner's schema publishes go out. An edit of another agent than the one the statistics belong
+ *  to is not counted: it would go out under the wrong agent's consent. Never awaited, so a slow or failed
+ *  schema read cannot turn a finished save into an error. */
+async function recordWrites(client: QueryClient, owner: AgentRouteOwner, writes: readonly ConfigFieldWrite[]) {
+  if (!desktopMetricsEnabledFor(owner)) {
+    return
+  }
+
+  try {
+    const { fields } = await client.fetchQuery({
+      queryKey: ['reign-config-schema', owner.connectionId, owner.profile],
+      queryFn: () => getReignConfigSchema(owner),
+      staleTime: 5 * 60 * 1000
+    })
+
+    // The window can move to another agent while the schema loads.
+    if (!desktopMetricsEnabledFor(owner)) {
+      return
+    }
+
+    recordSettingsSaved(
+      writes.reduce<ReignConfigRecord>((patch, write) => setNested(patch, write.key, write.value), {}),
+      fields,
+      owner.profile
+    )
+  } catch {
+    // An uncounted edit is the only loss.
+  }
 }
 
 /** Save-on-change against the owner's own config record: the cache carries the new value at once, a
@@ -45,6 +77,8 @@ export function useConfigFieldSave(owner: AgentRouteOwner) {
         client.setQueryData<ReignConfigRecord>(key, previous)
         throw error
       }
+
+      void recordWrites(client, owner, writes)
 
       return next
     },

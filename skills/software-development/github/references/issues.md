@@ -4,13 +4,13 @@ Create, search, triage, and manage GitHub issues. Each section shows `gh` first,
 
 ## Prerequisites
 
-- Authenticated with GitHub (see `github-auth` skill)
+- Authenticated with GitHub (see `references/auth.md`)
 - Inside a git repo with a GitHub remote, or specify the repo explicitly
 
 ### Setup
 
 ```bash
-if command -v gh &>/dev/null && gh auth status &>/dev/null; then
+if command -v gh &>/dev/null && { gh auth status || gh api user --silent; } &>/dev/null; then
   AUTH="gh"
 else
   AUTH="git"
@@ -18,7 +18,7 @@ else
     if _reign_env="${REIGN_HOME:-$HOME/.reign}/.env"; [ -f "$_reign_env" ] && grep -q "^GITHUB_TOKEN=" "$_reign_env"; then
       GITHUB_TOKEN=$(grep "^GITHUB_TOKEN=" "$_reign_env" | head -1 | cut -d= -f2 | tr -d '\n\r')
     elif grep -q "github.com" ~/.git-credentials 2>/dev/null; then
-      GITHUB_TOKEN=$(uv run python "${REIGN_HOME:-$HOME/.reign}/skills/github/github-auth/scripts/git-credential-token.py")
+      GITHUB_TOKEN=$(uv run python "${REIGN_HOME:-$HOME/.reign}/skills/software-development/github/scripts/git-credential-token.py")
     fi
   fi
 fi

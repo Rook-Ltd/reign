@@ -1,4 +1,5 @@
 import { useStore } from '@nanostores/react'
+import { isAgentToolsOnlyConnection } from '@reign/shared'
 import { useContext } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -48,7 +49,9 @@ export function ManagedUpdatesSection() {
   const m = t.settings.managedUpdates
   const registry = useStore($connectionsRegistry)
   const states = useStore($managedUpdates)
-  const sshConnections = (registry?.connections ?? []).filter(connection => connection.kind === 'ssh')
+  const sshConnections = (registry?.connections ?? []).filter(
+    connection => connection.kind === 'ssh' && !isAgentToolsOnlyConnection(connection)
+  )
 
   // Fail closed: no section on an Electron main without the transactional
   // bridge, and nothing to drive when no SSH install is registered.
