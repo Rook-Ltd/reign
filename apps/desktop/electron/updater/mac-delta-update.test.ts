@@ -298,10 +298,10 @@ describe('macOS ZIP updates through the real generic provider', () => {
 
   it('rewrites the production ARM64 archive and filename, not the host, prefix or query', () => {
     const url = new URL(
-      'https://updates.example/prefix/releases/tag/canary.20261211T065518Z-v1.0.1/HermesBundled-1.0.1_canary.20261211T065518Z-mac-arm64.zip?build=1.0.1'
+      'https://updates.example/prefix/releases/tag/canary.20261211T065518Z-v1.0.1/ReignBundled-1.0.1_canary.20261211T065518Z-mac-arm64.zip?build=1.0.1'
     )
     expect(previousMapUrls(url, dec10, { version: dec11 }, null)[0].href).toBe(
-      'https://updates.example/prefix/releases/tag/canary.20261210T065530Z-v1.0.0/HermesBundled-1.0.0_canary.20261210T065530Z-mac-arm64.zip.blockmap?build=1.0.1'
+      'https://updates.example/prefix/releases/tag/canary.20261210T065530Z-v1.0.0/ReignBundled-1.0.0_canary.20261210T065530Z-mac-arm64.zip.blockmap?build=1.0.1'
     )
   })
 

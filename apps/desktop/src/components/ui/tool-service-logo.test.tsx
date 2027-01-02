@@ -48,7 +48,7 @@ describe('ToolServiceLogo', () => {
     expect(screen.getByTestId('fallback-glyph')).toBeTruthy()
   })
 
-  it('renders the Nous BrandMark (light + dark) for Reign-native session and agent tools', () => {
+  it('renders the single Rook BrandMark for Reign-native session and agent tools', () => {
     const { container } = render(
       <ToolServiceLogo fallback={fallback} subject={{ reign: true, name: 'reign', title: 'Reign' }} />
     )
@@ -56,9 +56,8 @@ describe('ToolServiceLogo', () => {
     const wrap = container.querySelector('[data-slot="tool-service-logo"]')
     expect(wrap?.getAttribute('data-service-logo')).toBe('reign')
     const imgs = [...(wrap?.querySelectorAll('img') ?? [])]
-    expect(imgs).toHaveLength(2)
-    expect(imgs[0]?.getAttribute('src')).toContain('nous-girl.png')
-    expect(imgs[1]?.getAttribute('src')).toContain('nous-girl-dark.png')
+    expect(imgs).toHaveLength(1)
+    expect(imgs[0]?.getAttribute('src')).toContain('rook-mark.png')
     expect(screen.queryByTestId('fallback-glyph')).toBeNull()
   })
 

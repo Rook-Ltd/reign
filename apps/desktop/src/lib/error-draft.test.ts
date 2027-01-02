@@ -102,6 +102,15 @@ it.each([
   expect(draft(text)).toContain(`> ${shown}`)
 })
 
+it('still redacts other secrets without URL logins and preserves URL login redaction when @ is present', () => {
+  expect(draft('fetch https://example.test/path?code=fictional-code APP_SECRET=fictional-secret')).not.toMatch(
+    /fictional-code|fictional-secret/
+  )
+  expect(draft('fetch https://example.test/path postgres://fictional-user:fictional-password@db.test/app')).not.toMatch(
+    /fictional-user|fictional-password/
+  )
+})
+
 it('keeps the detail after a private key cut off in the message', () => {
   expect(draft('bad -----BEGIN PRIVATE KEY-----\nMIIEow99', 'The file is read-only')).toContain(
     '> bad [REDACTED]\n> The file is read-only'

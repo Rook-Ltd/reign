@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
-from pm.package import Package
+from pm.package import InstallError, Package
 from pm.packages import _RUST_TRIPLE, _VC_RUNTIME, BinaryPackage, _github_release_digests, _unpack_vc_runtime
 from pm.registry import register
 from pm.store import ALL_TARGETS, flatten_single_dir
@@ -22,6 +22,17 @@ class ReignAsr(BinaryPackage):
     on_path = False
     binary_rel = {"win32": "reign-asr.exe", "posix": "reign-asr"}
 
+    def stage(self, store, staged: Path, version: str, target: str) -> None:
+        super().stage(store, staged, version, target)
+        # The upstream release retains its Hermes executable name. Stage the
+        # reviewed, hash-pinned bytes under Reign's existing installed name.
+        source = staged / ("hermes-asr.exe" if target.startswith("win32") else "hermes-asr")
+        destination = self.binary(staged, target)
+        if (source.is_symlink() or not source.is_file() or destination is None
+                or destination.is_symlink() or destination.exists()):
+            raise InstallError(self.name, "unexpected upstream ASR executable layout")
+        source.rename(destination)
+
     def verify(self, entry: Path, target: str) -> str:
         if target == "linux-arm64-bionic":
             return Package.verify(self, entry, target)
@@ -33,7 +44,7 @@ class ReignAsr(BinaryPackage):
         triple = _RUST_TRIPLE[target].replace("-unknown-linux-gnu", "-unknown-linux-musl")
         ext = "zip" if target.startswith("win32") else "tar.gz"
         return (f"https://github.com/NousResearch/hermes-asr/releases/download/v{version}/"
-                f"reign-asr-{version}-{triple}.{ext}")
+                f"hermes-asr-{version}-{triple}.{ext}")
 
     def known_sha256(self, version: str, url: str) -> Optional[str]:
         return _github_release_digests("NousResearch/hermes-asr", f"v{version}").get(url.rsplit("/", 1)[-1])
