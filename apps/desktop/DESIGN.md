@@ -738,10 +738,10 @@ blocks'; an override under a media query (a width class, a coarse pointer) is no
 
 | Token | Dark | Light | Note |
 |---|---|---|---|
-| `--portal-raw-blue` | `#0000f2` | ″ | Figma primary/blue: fills of primary actions, toggles, checked states, the active tab underline. |
-| `--portal-raw-blue-ink-dark` | `#8585ff` | ″ | The blue lightened to AA for thin marks (rings, links, counts) on navy. |
-| `--portal-raw-loading-subtitle-light` | `#565883` | ″ | The loading screen's subtitle (HADESK-464): a cool slate, one step off the ink ladder so the brand headline keeps the eye. The light mode's slate is ~6:1 on #f2f2f2. |
-| `--portal-raw-loading-subtitle-dark` | `#9ea0c7` | ″ | The dark mode's slate: ~7.9:1 on the navy (#07071a). |
+| `--portal-raw-blue` | `#2F6F4A` | ″ | Figma primary/blue: fills of primary actions, toggles, checked states, the active tab underline. |
+| `--portal-raw-blue-ink-dark` | `#7DB592` | ″ | The blue lightened to AA for thin marks (rings, links, counts) on navy. |
+| `--portal-raw-loading-subtitle-light` | `#4F6B5A` | ″ | The loading screen's subtitle (HADESK-464): a cool slate, one step off the ink ladder so the brand headline keeps the eye. The light mode's slate is ~6:1 on #f2f2f2. |
+| `--portal-raw-loading-subtitle-dark` | `#9DB5A6` | ″ | The dark mode's slate: ~7.9:1 on the navy (#07071a). |
 | `--portal-raw-violet` | `#6d28d9` | ″ | "Make it yours" (Onboarding 18695:18059): the seven other colours the brand gesture can wear, in the swatches' order. Each is a fill, the ink on it, the brand ink on light and the brand ink on navy. Deep fills (violet, pink, red, orange) take white ink and are their own light ink; bright ones (yellow, green, cyan: Figma's secondary colours as drawn) take the navy ink and a darkened light ink. Every set keeps the blue's contrast duties: 4.5:1 for the on-brand ink, the brand ink on every light and dark panel, and the text on a brand selection (portal-accent-contrast.test.ts). |
 | `--portal-raw-violet-ink-dark` | `#b79cff` | ″ |  |
 | `--portal-raw-pink` | `#b0124f` | ″ |  |
@@ -758,7 +758,7 @@ blocks'; an override under a media query (a width class, a coarse pointer) is no
 | `--portal-raw-green-ink-dark` | `#3fd68a` | ″ |  |
 | `--portal-raw-cyan` | `#00f2f2` | ″ |  |
 | `--portal-raw-cyan-ink-light` | `#00696b` | ″ |  |
-| `--portal-raw-navy` | `#0b0b24` | ″ | The ink on a bright fill: the dark canvas navy (--portal-raw-navy-channels). |
+| `--portal-raw-navy` | `#0B0D0C` | ″ | The ink on a bright fill: the dark canvas navy (--portal-raw-navy-channels). |
 | `--portal-raw-accent` | `var(--portal-raw-blue)` | ″ | The accent the brand gesture wears: the blue, or the person's pick (data-portal-accent, below). The navy family (veils, panels, the composer card) stays on the blue whatever the accent. |
 | `--portal-raw-accent-on` | `var(--portal-raw-white)` | ″ |  |
 | `--portal-raw-accent-ink-light` | `var(--portal-raw-blue)` | ″ |  |
@@ -766,12 +766,12 @@ blocks'; an override under a media query (a width class, a coarse pointer) is no
 | `--portal-raw-white` | `#f2f2f2` | ″ | Figma primary/white: ink on the brand fill. |
 | `--portal-raw-pure-white` | `#fff` | ″ |  |
 | `--portal-raw-black` | `#000` | ″ |  |
-| `--portal-raw-elevated-dark` | `#0d0d1e` | ″ | The floating fill (menus, popovers, dialogs, drawers, toasts): solid in both modes, never see-through (LB-08; Figma 878:6044 #0D0D1E on dark, white on light). |
+| `--portal-raw-elevated-dark` | `#101312` | ″ | The floating fill (menus, popovers, dialogs, drawers, toasts): solid in both modes, never see-through (LB-08; Figma 878:6044 #0D0D1E on dark, white on light). |
 | `--portal-raw-elevated-light` | `#ffffff` | ″ |  |
 | `--portal-raw-thumb-canvas-light` | `#f3f3f6` | ″ | Appearance thumbnails (HADESK-644): the sidebar-view schematic canvas on light and on dark, and the Dark color-mode preview, which keeps its own canvas in both modes so it stays recognizable. |
-| `--portal-raw-thumb-canvas-dark` | `#111129` | ″ |  |
-| `--portal-raw-thumb-dark-preview` | `#0e0e22` | ″ |  |
-| `--portal-raw-floating-dark` | `#202033` | ″ | Opaque navy-charcoal for model picker, filter, provider, effort, and benchmark help floating menus on dark. |
+| `--portal-raw-thumb-canvas-dark` | `#111412` | ″ |  |
+| `--portal-raw-thumb-dark-preview` | `#0E100F` | ″ |  |
+| `--portal-raw-floating-dark` | `#1E2220` | ″ | Opaque navy-charcoal for model picker, filter, provider, effort, and benchmark help floating menus on dark. |
 | `--portal-raw-green` | `#00f279` | ″ | Figma secondary/green (live dots and gradients); at .6 it is the connected / online ink on dark (1089:8305). |
 | `--portal-raw-green-60` | `color-mix(in srgb, var(--portal-raw-green) 60%, transparent)` | ″ |  |
 | `--portal-raw-mint-deep` | `#0f6d4a` | ″ | Connected / online ink on light: the green darkened to AA. |
@@ -844,10 +844,10 @@ blocks'; an override under a media query (a width class, a coarse pointer) is no
 | `--portal-raw-agent-chat-from` | `rgb(64 72 255 / 0.28)` | ″ |  |
 | `--portal-raw-agent-chat-to` | `rgb(44 50 195 / 0.18)` | ″ |  |
 | `--portal-raw-agent-chat-rim` | `rgb(133 138 255 / 0.42)` | ″ |  |
-| `--portal-raw-agent-bot-from` | `#2727b8` | ″ |  |
-| `--portal-raw-agent-bot-to` | `#191a78` | ″ |  |
+| `--portal-raw-agent-bot-from` | `#2F6F4A` | ″ |  |
+| `--portal-raw-agent-bot-to` | `#1E4A31` | ″ |  |
 | `--portal-raw-agent-bot-rim` | `rgb(133 138 255 / 0.55)` | ″ |  |
-| `--portal-raw-slate-selected` | `#1f202c` | ″ | The open chat's Solid Slate (HADESK-861 "After B"): a brand-free pill that sits above the agent card without borrowing the accent, with the spec's top highlight, rim and drop. |
+| `--portal-raw-slate-selected` | `#1D201E` | ″ | The open chat's Solid Slate (HADESK-861 "After B"): a brand-free pill that sits above the agent card without borrowing the accent, with the spec's top highlight, rim and drop. |
 | `--portal-raw-slate-selected-highlight` | `color-mix(in srgb, var(--portal-raw-white) 14%, transparent)` | ″ |  |
 | `--portal-raw-slate-selected-shadow` | `color-mix(in srgb, var(--portal-raw-black) 45%, transparent)` | ″ |  |
 

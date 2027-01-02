@@ -241,8 +241,8 @@ function GlobalNavWingBadge({
       aria-hidden
       className="portal-nav-wing-glyph"
       style={{
-        WebkitMaskImage: `url(${catalogWingRetro})`,
-        maskImage: `url(${catalogWingRetro})`
+        WebkitMaskImage: `url("${catalogWingRetro}")`,
+        maskImage: `url("${catalogWingRetro}")`
       }}
     />
   )
