@@ -7588,10 +7588,6 @@ export interface RpcMethods {
   'handoff.request': { params: HandoffRequestParams; result: HandoffRequestResult }
   /** Poll the handoff row for this session. */
   'handoff.state': { params: HandoffStateParams; result: HandoffStateResult }
-  /** Run a human-initiated Reign Mail action (claim, settings, approve/discard, release/block, compose, calendar, trust codes). */
-  'reign_mail.control': { params: ReignMailControlParams; result: ReignMailControlResult }
-  /** Read the signed-in user's Reign Mail status, inboxes, approvals, held mail, and claimability. */
-  'reign_mail.status': { params: ReignMailStatusParams; result: ReignMailControlResult }
   /** Pack + overlay messages for one language and surface; the renderer merges them over its bundled catalog. */
   'i18n.catalog': { params: I18nCatalogParams; result: I18nCatalogResult }
   /** Every language some layer supplies (bundled ∪ user overlay ∪ plugin packs), en first. */
@@ -7770,6 +7766,10 @@ export interface RpcMethods {
   'provider.auth.refresh': { params: ProviderAuthRefreshParams; result: ProviderAuthRefreshResult }
   /** Current OAuth auth-health snapshots for watched providers in the active profile. */
   'provider.auth.status': { params: ProviderAuthStatusParams; result: ProviderAuthStatusResult }
+  /** Run a human-initiated Reign Mail action (claim, settings, approve/discard, release/block, compose, calendar, trust codes). */
+  'reign_mail.control': { params: ReignMailControlParams; result: ReignMailControlResult }
+  /** Read the signed-in user's Reign Mail status, inboxes, approvals, held mail, and claimability. */
+  'reign_mail.status': { params: ReignMailStatusParams; result: ReignMailControlResult }
   /** Re-read ~/.reign/.env (CLI /reload parity); built agents keep their pool until /new. */
   'reload.env': { params: ReloadEnvParams; result: ReloadEnvResult }
   /** Tear down and rediscover MCP servers for every live session (prompt cache is invalidated). */
@@ -8059,8 +8059,6 @@ export const RPC_METHODS = [
   'handoff.fail',
   'handoff.request',
   'handoff.state',
-  'reign_mail.control',
-  'reign_mail.status',
   'i18n.catalog',
   'i18n.languages',
   'image.attach',
@@ -8150,6 +8148,8 @@ export const RPC_METHODS = [
   'prompt.submit',
   'provider.auth.refresh',
   'provider.auth.status',
+  'reign_mail.control',
+  'reign_mail.status',
   'reload.env',
   'reload.mcp',
   'request.answer',

@@ -734,7 +734,7 @@ _OAUTH_SYSTEM_REPLACEMENTS = (
 # not arbitrary prose up to a later separator. Quote paths with longer spaced components.
 _OAUTH_PATH_TOKEN = r"""[^\s\\/'"`<>|,;:!?()\[\]{}]"""
 _OAUTH_PATH_COMPONENT = (
-    rf"(?:{_OAUTH_PATH_TOKEN}+[ ])?(?:Reign[ ](?:Agent|agent)|Nous[ ]Research){_OAUTH_PATH_TOKEN}*"
+    rf"(?:{_OAUTH_PATH_TOKEN}+[ ])?(?:Reign|Rook){_OAUTH_PATH_TOKEN}*"
     rf"|{_OAUTH_PATH_TOKEN}+"
 )
 _OAUTH_PROTECTED_PATH_PATTERN = re.compile(

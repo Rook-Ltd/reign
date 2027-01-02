@@ -37,7 +37,7 @@ def _pack(root, base, tag):
     dist = resources / "app.asar.unpacked" / "dist"
     dist.mkdir(parents=True)
     (dist / "index.html").write_text(tag, encoding="utf-8")
-    shutil.copy2("/bin/sleep", base / "linux-unpacked" / "reign")  # a real program living in the build tree
+    shutil.copy2(shutil.which("perl") or "/usr/bin/perl", base / "linux-unpacked" / "reign")  # a real program living in the build tree
     (resources / "install-stamp.json").write_text(json.dumps({"commit": tag}), encoding="utf-8")
     stamp_product(root, "desktop", dist)
 
@@ -48,7 +48,7 @@ def _installed(desktop_dir):
 
 
 def _open_app(desktop_dir, program="reign"):
-    app = subprocess.Popen([str(desktop_dir / "release" / "linux-unpacked" / program), "120"])
+    app = subprocess.Popen([str(desktop_dir / "release" / "linux-unpacked" / program), "-e", "sleep 120"])
     wait_until(lambda: os.readlink(f"/proc/{app.pid}/exe").endswith(f"/{program}"), timeout=10)
     return app
 
@@ -61,7 +61,7 @@ def _quit(app):
 @pytest.fixture
 def crash_reporter(desktop_dir):
     """Electron's crash reporter, which can outlive the app that started it."""
-    shutil.copy2("/bin/sleep", desktop_dir / "release" / "linux-unpacked" / "chrome_crashpad_handler")
+    shutil.copy2(shutil.which("perl") or "/usr/bin/perl", desktop_dir / "release" / "linux-unpacked" / "chrome_crashpad_handler")
     reporter = _open_app(desktop_dir, "chrome_crashpad_handler")
     try:
         yield reporter
