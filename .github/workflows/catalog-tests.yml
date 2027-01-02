@@ -29,7 +29,8 @@ jobs:
   catalog-tests:
     name: Catalog tests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Setup + the fixture's existing 20-minute image-build allowance + 15-minute test lane.
+    timeout-minutes: 40
     steps:
       - name: Checkout code
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -44,14 +45,55 @@ jobs:
           test-environment: 'true'
           prune-python-cache: true
 
-      - name: Run the catalog tests
+      - name: Discover catalog test files
+        id: catalog-files
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/catalog_test_files.py > "$RUNNER_TEMP/catalog-tests.txt"
+          test -s "$RUNNER_TEMP/catalog-tests.txt"
+          if grep -q '^tests/docker/' "$RUNNER_TEMP/catalog-tests.txt"; then
+            echo "docker=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "docker=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # product_image may spend up to 1200s building the current Dockerfile.
+      # Prebuild on this disposable runner (like docker.yml) so the normal
+      # 300s per-file test cap measures tests rather than image assembly.
+      - name: Build catalog test image
+        if: steps.catalog-files.outputs.docker == 'true'
+        id: catalog-image
+        timeout-minutes: 20
         env:
           OPENROUTER_API_KEY: ""
           OPENAI_API_KEY: ""
           NOUS_API_KEY: ""
         run: |
           set -euo pipefail
-          mapfile -t FILES < <(python3 scripts/ci/catalog_test_files.py)
+          tag="reign-catalog-test:${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          docker info > /dev/null
+          docker build -t "$tag" .
+          image="$(docker image inspect --format '{{.Id}}' "$tag")"
+          [[ "$image" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 1
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+
+      - name: Run the catalog tests
+        timeout-minutes: 15
+        env:
+          OPENROUTER_API_KEY: ""
+          OPENAI_API_KEY: ""
+          NOUS_API_KEY: ""
+          REIGN_TEST_IMAGE: ${{ steps.catalog-image.outputs.image }}
+        run: |
+          set -euo pipefail
+          FILES=()
+          while IFS= read -r file; do FILES+=("$file"); done < "$RUNNER_TEMP/catalog-tests.txt"
+          test "${#FILES[@]}" -gt 0
+          if grep -q '^tests/docker/' "$RUNNER_TEMP/catalog-tests.txt"; then
+            test -n "$REIGN_TEST_IMAGE"
+            docker info > /dev/null
+            docker image inspect "$REIGN_TEST_IMAGE" > /dev/null
+          fi
           echo "Catalog test files (${#FILES[@]}):"; printf '  %s\n' "${FILES[@]}"
           scripts/run_tests.sh "${FILES[@]}"
 

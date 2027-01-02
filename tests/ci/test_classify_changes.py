@@ -1017,3 +1017,63 @@ def test_pull_request_files_come_from_the_checkout_when_the_api_refuses(tmp_path
     # A checkout of anything but this pull request's merge is no answer.
     monkeypatch.setenv("HEAD_SHA", "0" * 40)
     assert _mod.pull_request_changed_files() is None
+
+
+@pytest.mark.parametrize("include_docker", [False, True])
+def test_catalog_lane_prebuilds_only_for_discovered_docker_tests(tmp_path, include_docker):
+    bash = shutil.which("bash")
+    if not bash:
+        pytest.skip("workflow requires Bash")
+    steps = _yaml(".github/workflows/catalog-tests.yml")["jobs"]["catalog-tests"]["steps"]
+    discover, build, run = (next(s for s in steps if s["name"] == name) for name in (
+        "Discover catalog test files", "Build catalog test image", "Run the catalog tests",
+    ))
+    assert build["if"] == "steps.catalog-files.outputs.docker == 'true'"
+    assert build["timeout-minutes"] == 20 and run["timeout-minutes"] == 15
+    assert run["env"]["REIGN_TEST_IMAGE"] == "${{ steps.catalog-image.outputs.image }}"
+    assert "REIGN_TEST_FILE_TIMEOUT" not in run["env"]
+
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    scripts = tmp_path / "scripts"
+    scripts.mkdir()
+    files = ["tests/ci/test_plugin_catalog.py"]
+    if include_docker:
+        files.append("tests/docker/test_webapp_bundle.py")
+    image = "sha256:" + "a" * 64
+    for path, source in (
+        (tools / "python3", '#!/bin/sh\nprintf "%s\\n" "$@" > /dev/null\nprintf "%s\\n" ' + " ".join(files)),
+        (tools / "docker", '#!/bin/sh\nprintf "%s\\n" "$*" >> "$CALLS"\n'
+         'if [ "$1" = build ] && [ "${BUILD_FAIL:-0}" = 1 ]; then exit 1; fi\n'
+         'if [ "$1" = image ] && [ "$3" = --format ]; then printf "%s\\n" "$IMAGE_ID"; fi\n'),
+        (scripts / "run_tests.sh", '#!/bin/sh\nprintf "%s\\n" "$@" > "$RUN_ARGS"\n'),
+    ):
+        path.write_text(source, encoding="utf-8")
+        path.chmod(0o755)
+
+    output, calls, args = (tmp_path / name for name in ("output", "calls", "args"))
+    env = dict(os.environ, PATH=str(tools) + os.pathsep + os.environ["PATH"],
+               RUNNER_TEMP=str(tmp_path), GITHUB_OUTPUT=str(output),
+               GITHUB_RUN_ID="123", GITHUB_RUN_ATTEMPT="1", IMAGE_ID=image,
+               CALLS=str(calls), RUN_ARGS=str(args), REIGN_TEST_IMAGE="")
+
+    def invoke(step, **extra):
+        return subprocess.run([bash, "-c", step["run"]], cwd=tmp_path,
+                              env={**env, **extra}, capture_output=True, text=True, check=False)
+
+    assert invoke(discover).returncode == 0
+    assert output.read_text(encoding="utf-8").strip() == f"docker={str(include_docker).lower()}"
+    if include_docker:
+        assert invoke(run).returncode != 0 and not args.exists()
+        assert invoke(build, BUILD_FAIL="1").returncode != 0
+        assert "image=" not in output.read_text(encoding="utf-8")
+        assert invoke(build, IMAGE_ID="malformed").returncode != 0
+        assert "image=" not in output.read_text(encoding="utf-8")
+        assert invoke(build).returncode == 0
+        assert output.read_text(encoding="utf-8").splitlines()[-1] == f"image={image}"
+        assert invoke(run, REIGN_TEST_IMAGE=image).returncode == 0
+        assert "build -t reign-catalog-test:123-1 ." in calls.read_text(encoding="utf-8")
+    else:
+        assert invoke(run).returncode == 0
+        assert not calls.exists()
+    assert args.read_text(encoding="utf-8").splitlines() == files

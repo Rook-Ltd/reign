@@ -155,6 +155,13 @@ let
           [ -f "$exe" ] && [ -x "$exe" ] || continue
           ln -sf "../$(basename "$exe")" "$out/bin/$(basename "$exe")"
         done
+        # TinyASR's pinned vendor executable retains the upstream basename;
+        # the Reign runtime's Nix PATH fallback resolves the product alias.
+        ${lib.optionalString (name == "reign-asr") ''
+          test -f "$out/hermes-asr"
+          test -x "$out/hermes-asr"
+          ln -s ../hermes-asr "$out/bin/reign-asr"
+        ''}
       '';
     } // lib.optionalAttrs (name == "pnpm") { unpackCmd = unpackPnpm; });
 in
