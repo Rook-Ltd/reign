@@ -2,10 +2,16 @@ import { contextBridge, ipcRenderer, webFrame, webUtils } from 'electron'
 
 import { unwrapCloudSignInIpc } from '../../shared/src/cloud-signin-ipc'
 
+import type { AppQuestionEvent } from './app-question'
 import type { DesktopDefaultProfileChange, DesktopProfileRoute } from './desktop-profile'
 import type { LaunchFacts, RemoteLaunchTarget } from './feature-flags'
 import type { GatewayServiceBridge, GatewayServiceStatus } from './gateway-service-types'
 import type { HudModifierApi, HudModifierStatus } from './hud-modifier-types'
+import type { PageKeyEvent } from './preview-guest-keys'
+import type { PreviewLeaveEvent } from './preview-guest-leave-question'
+import type { PreviewPermissionEvent } from './preview-guest-permissions'
+import type { PreviewSignInEvent } from './preview-guest-sign-in'
+import type { PageIconEvent } from './preview-page-icon'
 import type { UserDeviceBridge } from './user-device/bridge-types'
 import { customWindowControlsEnabled } from './window-controls'
 
@@ -68,6 +74,29 @@ ipcRenderer.on('reign:remote-logout', (_event, id) => {
   logoutListeners.forEach(listener => listener(id))
 })
 
+// Main replays the cached quick-entry state on `did-finish-load`, which lands
+// before the quick renderer registers `quickEntry.onState` — so that one
+// delivery used to be dropped and a freshly opened window sat on "Not
+// connected" until the next chat change. Buffer the latest payload from
+// preload start and replay it to late subscribers. `hasQuickEntryState` is a
+// separate flag because a null payload is still a state (HADESK-1348).
+let quickEntryState: unknown
+let hasQuickEntryState = false
+const quickEntryStateListeners = new Set<(payload: unknown) => void>()
+ipcRenderer.on('reign:quick-entry:state', (_event, payload) => {
+  quickEntryState = payload
+  hasQuickEntryState = true
+
+  // Snapshot + membership check: a listener that subscribes during delivery
+  // already got the replay and must not be called twice, and one that
+  // unsubscribes mid-fan-out must not hear this update.
+  for (const listener of [...quickEntryStateListeners]) {
+    if (quickEntryStateListeners.has(listener)) {
+      listener(payload)
+    }
+  }
+})
+
 contextBridge.exposeInMainWorld('reignDesktop', {
   onRemoteLogout: callback => {
     endedLogins.forEach(id => callback(id))
@@ -109,6 +138,7 @@ contextBridge.exposeInMainWorld('reignDesktop', {
   getProfileRoutes: (profiles, connectionId) =>
     ipcRenderer.invoke('reign:plugin-profile-routes', profiles, connectionId),
   relayOwnerId: () => ipcRenderer.invoke('reign:relay-owner-id'),
+  startSshGateway: (connectionId: string) => ipcRenderer.invoke('reign:ssh-gateway:start', connectionId),
   revalidateConnection: (opts?: { connectionId?: null | string; force?: boolean; primary?: boolean }) =>
     ipcRenderer.invoke('reign:connection:revalidate', opts),
   getGatewayWsUrl: (profile, options) =>
@@ -324,12 +354,16 @@ contextBridge.exposeInMainWorld('reignDesktop', {
     // recent-session options the target picker offers. Main caches the latest
     // payload so a freshly spawned quick window starts from truth.
     pushState: payload => ipcRenderer.send('reign:quick-entry:state', payload),
-    // Quick window subscribes to those pushes.
+    // Quick window subscribes to those pushes. A push that already arrived
+    // (main's did-finish-load replay) is delivered synchronously here.
     onState: callback => {
-      const listener = (_event, payload) => callback(payload)
-      ipcRenderer.on('reign:quick-entry:state', listener)
+      quickEntryStateListeners.add(callback)
 
-      return () => ipcRenderer.removeListener('reign:quick-entry:state', listener)
+      if (hasQuickEntryState) {
+        callback(quickEntryState)
+      }
+
+      return () => quickEntryStateListeners.delete(callback)
     },
     // Main → primary renderer: a submit captured by the quick window.
     onSubmit: callback => {
@@ -374,6 +408,7 @@ contextBridge.exposeInMainWorld('reignDesktop', {
   // v2 multi-connection registry: named agent sources (local / remote / cloud / ssh).
   connections: {
     list: () => ipcRenderer.invoke('reign:connections:list'),
+    updateBlockers: () => ipcRenderer.invoke('reign:connections:update-blockers'),
     save: payload => ipcRenderer.invoke('reign:connections:save', payload),
     remove: id => ipcRenderer.invoke('reign:connections:remove', id),
     setPrimary: id => ipcRenderer.invoke('reign:connections:set-primary', id),
@@ -392,7 +427,8 @@ contextBridge.exposeInMainWorld('reignDesktop', {
       ipcRenderer.on('reign:connections:changed', listener)
 
       return () => ipcRenderer.removeListener('reign:connections:changed', listener)
-    }
+    },
+    adoptSignIn: id => ipcRenderer.invoke('reign:connections:adopt-sign-in', id)
   },
   sshConfigHosts: () => ipcRenderer.invoke('reign:ssh-config:hosts'),
   sshResolveHost: host => ipcRenderer.invoke('reign:ssh-config:resolve', host),
@@ -428,6 +464,8 @@ contextBridge.exposeInMainWorld('reignDesktop', {
 
       return () => ipcRenderer.removeListener('reign:profile:default:changed', listener)
     },
+    downloadArchive: (profile, options) =>
+      ipcRenderer.invoke('reign:profile:downloadArchive', { ...options, profile }).then(unwrapCloudSignInIpc),
     get: () => ipcRenderer.invoke('reign:profile:get'),
     remember: name => ipcRenderer.invoke('reign:profile:remember', name),
     importConnections: (record: Record<string, string>) =>
@@ -441,8 +479,11 @@ contextBridge.exposeInMainWorld('reignDesktop', {
   // would otherwise log with a stack), each its own variant, never by shape.
   api: request => ipcRenderer.invoke('reign:api', request).then(unwrapCloudSignInIpc),
   notify: payload => ipcRenderer.invoke('reign:notify', payload),
+  notifySeen: sessionId => ipcRenderer.invoke('reign:notify:seen', sessionId),
   notifySupported: () => ipcRenderer.invoke('reign:notify:supported'),
+  doNotDisturb: process.platform === 'linux' ? () => ipcRenderer.invoke('reign:do-not-disturb') : undefined,
   claimStartupLatency: () => ipcRenderer.invoke('reign:startup-latency:claim'),
+  gatewayConnected: () => ipcRenderer.send('reign:gateway:connected'),
   requestMicrophoneAccess: () => ipcRenderer.invoke('reign:requestMicrophoneAccess'),
   readWindowBelow: () => ipcRenderer.invoke('reign:window:readBelow'),
   readFileDataUrl: (filePath, mode) => ipcRenderer.invoke('reign:readFileDataUrl', filePath, mode),
@@ -476,6 +517,7 @@ contextBridge.exposeInMainWorld('reignDesktop', {
   capturePreview: payload => ipcRenderer.invoke('reign:capturePreview', payload),
   savePastedText: text => ipcRenderer.invoke('reign:savePastedText', { text }),
   saveClipboardImage: () => ipcRenderer.invoke('reign:saveClipboardImage'),
+  clipboardHoldsPathlessFile: () => ipcRenderer.invoke('reign:clipboardHoldsPathlessFile'),
   getPathForFile: file => {
     try {
       return webUtils.getPathForFile(file) || ''
@@ -489,6 +531,13 @@ contextBridge.exposeInMainWorld('reignDesktop', {
   watchDirectory: dir => ipcRenderer.invoke('reign:watchDirectory', dir),
   stopPreviewFileWatch: id => ipcRenderer.invoke('reign:stopPreviewFileWatch', id),
   setActiveWork: payload => ipcRenderer.send('reign:active-work', payload),
+  onAppQuestion: callback => {
+    const listener = (_event: Electron.IpcRendererEvent, question: AppQuestionEvent) => callback(question)
+    ipcRenderer.on('reign:app-question', listener)
+
+    return () => ipcRenderer.removeListener('reign:app-question', listener)
+  },
+  replyToAppQuestion: (id, reply) => ipcRenderer.send('reign:app-question:reply', id, reply),
   scheduleStreamWorkWake: (token, delayMs) => ipcRenderer.send('reign:stream-work-wake', { token, delayMs }),
   onStreamWorkWake: callback => {
     const listener = (_event, token) => callback(token)
@@ -529,11 +578,18 @@ contextBridge.exposeInMainWorld('reignDesktop', {
   } satisfies GatewayServiceBridge,
   setDisableF12: blocked => ipcRenderer.send('reign:devtools:disable-f12', blocked),
   setF12ShortcutActive: active => ipcRenderer.send('reign:f12ShortcutActive', Boolean(active)),
-  onF12Shortcut: callback => {
+  setF11ShortcutActive: active => ipcRenderer.send('reign:f11ShortcutActive', Boolean(active)),
+  onF12Shortcut: (callback) => {
     const listener = (_event, input) => callback(input)
     ipcRenderer.on('reign:f12-shortcut', listener)
 
     return () => ipcRenderer.removeListener('reign:f12-shortcut', listener)
+  },
+  onF11Shortcut: callback => {
+    const listener = (_event, input) => callback(input)
+    ipcRenderer.on('reign:f11-shortcut', listener)
+
+    return () => ipcRenderer.removeListener('reign:f11-shortcut', listener)
   },
   setArchiveUndoShortcutActive: active => ipcRenderer.send('reign:archiveUndoShortcutActive', Boolean(active)),
   onUndoShortcut: callback => {
@@ -550,11 +606,59 @@ contextBridge.exposeInMainWorld('reignDesktop', {
     return () => ipcRenderer.removeListener('reign:preview-select-all', listener)
   },
   setPreviewShortcutActive: active => ipcRenderer.send('reign:previewShortcutActive', Boolean(active)),
+  setPreviewGuestMachine: (webContentsId, machine, tabId) =>
+    ipcRenderer.send('reign:preview-guest-machine', webContentsId, machine, tabId),
   setPreviewGuestHidden: (webContentsId, hidden) =>
     ipcRenderer.send('reign:preview-guest-hidden', { webContentsId, hidden: Boolean(hidden) }),
   beginPreviewGuestActivity: webContentsId => ipcRenderer.invoke('reign:preview-guest-activity:begin', webContentsId),
   endPreviewGuestActivity: token => ipcRenderer.invoke('reign:preview-guest-activity:end', token),
   executePreviewGuestScript: (token, code) => ipcRenderer.invoke('reign:preview-guest-activity:script', token, code),
+  onPreviewSignIn: callback => {
+    const listener = (_event: Electron.IpcRendererEvent, payload: PreviewSignInEvent) => callback(payload)
+    ipcRenderer.on('reign:preview-sign-in', listener)
+
+    return () => ipcRenderer.removeListener('reign:preview-sign-in', listener)
+  },
+  answerPreviewSignIn: (webContentsId, id, reply) =>
+    ipcRenderer.invoke('reign:preview-sign-in:answer', webContentsId, id, reply),
+  onPreviewLeave: callback => {
+    const listener = (_event: Electron.IpcRendererEvent, payload: PreviewLeaveEvent) => callback(payload)
+    ipcRenderer.on('reign:preview-leave', listener)
+
+    return () => ipcRenderer.removeListener('reign:preview-leave', listener)
+  },
+  startPreviewPrint: (webContentsId, by) => ipcRenderer.invoke('reign:preview-print:start', webContentsId, by),
+  notePreviewPrint: (webContentsId, notice) => ipcRenderer.send('reign:preview-print', webContentsId, notice),
+  onPreviewPageKey: callback => {
+    const listener = (_event: Electron.IpcRendererEvent, payload: PageKeyEvent) => callback(payload)
+    ipcRenderer.on('reign:preview-page-key', listener)
+
+    return () => ipcRenderer.removeListener('reign:preview-page-key', listener)
+  },
+  onPreviewPageIcon: callback => {
+    const listener = (_event: Electron.IpcRendererEvent, payload: PageIconEvent) => callback(payload)
+    ipcRenderer.on('reign:preview-page-icon', listener)
+
+    return () => ipcRenderer.removeListener('reign:preview-page-icon', listener)
+  },
+  announcePreviewNavigation: (webContentsId, notice) =>
+    ipcRenderer.send('reign:preview-leave:navigation', webContentsId, notice),
+  repeatPreviewStep: (webContentsId, question) =>
+    ipcRenderer.invoke('reign:preview-leave:step', webContentsId, question),
+  previewPagesUnsaved: (webContentsIds, poppedTabIds) =>
+    ipcRenderer.invoke('reign:preview-leave:unsaved', webContentsIds, poppedTabIds),
+  onPreviewPermission: callback => {
+    const listener = (_event: Electron.IpcRendererEvent, payload: PreviewPermissionEvent) => callback(payload)
+    ipcRenderer.on('reign:preview-permission', listener)
+
+    return () => ipcRenderer.removeListener('reign:preview-permission', listener)
+  },
+  answerPreviewPermission: (webContentsId, id, allow) =>
+    ipcRenderer.invoke('reign:preview-permission:answer', webContentsId, id, allow),
+  stopPreviewCapture: webContentsId => ipcRenderer.invoke('reign:preview-permission:stop', webContentsId),
+  acceptPreviewCertificate: webContentsId => ipcRenderer.invoke('reign:preview-certificate:accept', webContentsId),
+  readPreviewGuestFrame: (webContentsId, steps, code) =>
+    ipcRenderer.invoke('reign:preview-guest-frame:read', webContentsId, steps, code),
   syncPreviewSignins: request => ipcRenderer.invoke('reign:preview-signins:sync', request),
   migratePreviewSigninsForProfile: (request: { oldProfile: string; newProfile: string }) =>
     ipcRenderer.invoke('reign:preview-signins:profile-renamed', request),
@@ -575,7 +679,7 @@ contextBridge.exposeInMainWorld('reignDesktop', {
     cancel: id => ipcRenderer.invoke('reign:mcp-oauth:cancel', id)
   },
   openPreviewInBrowser: url => ipcRenderer.invoke('reign:openPreviewInBrowser', url),
-  reachPreviewUrl: url => ipcRenderer.invoke('reign:preview:reach', url),
+  reachPreviewUrl: (url, owner) => ipcRenderer.invoke('reign:preview:reach', url, owner),
   getConnectionTarget: profile => ipcRenderer.invoke('reign:connection:target', profile),
   setActiveConnectionRoute: route => ipcRenderer.send('reign:connection:active-route', route),
   fetchLinkTitle: url => ipcRenderer.invoke('reign:fetchLinkTitle', url),
@@ -606,6 +710,17 @@ contextBridge.exposeInMainWorld('reignDesktop', {
       ipcRenderer.on('reign:zoom:changed', listener)
 
       return () => ipcRenderer.removeListener('reign:zoom:changed', listener)
+    }
+  },
+  // Zoom of one Browser page, separate from the window zoom above.
+  pageZoom: {
+    get: webContentsId => ipcRenderer.invoke('reign:page-zoom:get', webContentsId),
+    change: (webContentsId, action) => ipcRenderer.send('reign:page-zoom:change', webContentsId, action),
+    onChanged: callback => {
+      const listener = (_event, payload) => callback(payload)
+      ipcRenderer.on('reign:page-zoom:changed', listener)
+
+      return () => ipcRenderer.removeListener('reign:page-zoom:changed', listener)
     }
   },
   revealLogs: () => ipcRenderer.invoke('reign:logs:reveal'),
@@ -717,6 +832,19 @@ contextBridge.exposeInMainWorld('reignDesktop', {
 
     return () => ipcRenderer.removeListener('reign:close-preview-requested', listener)
   },
+  onPreviewGuestOpenTab: callback => {
+    const listener = (_event, request) => callback(request)
+    ipcRenderer.on('reign:preview-guest-open-tab', listener)
+
+    return () => ipcRenderer.removeListener('reign:preview-guest-open-tab', listener)
+  },
+  // `inFront` says whether the page behind the popup is; only then may it take the focus.
+  onPreviewGuestPopup: inFront => {
+    const listener = (_event, guestId) => inFront(guestId) && ipcRenderer.send('reign:preview-guest-popup', guestId)
+    ipcRenderer.on('reign:preview-guest-popup', listener)
+
+    return () => ipcRenderer.removeListener('reign:preview-guest-popup', listener)
+  },
   onPreviewNav: callback => {
     const listener = (_event, command, requestId?: unknown) => {
       const claimed = callback(command) === true
@@ -814,7 +942,8 @@ contextBridge.exposeInMainWorld('reignDesktop', {
   },
   // Soft gateway-mode apply finished tearing down the primary backend. Renderer
   // should wipe session lists + re-dial without a window reload. `detail.profile`
-  // names the one profile whose route moved (a plugin's setProfileBackend).
+  // names the one profile whose route moved (a plugin's setProfileBackend);
+  // `detail.renamed` is an agent another window renamed.
   onConnectionApplied: callback => {
     const listener = (_event, detail) => callback(detail && typeof detail === 'object' ? detail : {})
     ipcRenderer.on('reign:connection:applied', listener)

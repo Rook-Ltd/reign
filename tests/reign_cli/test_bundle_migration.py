@@ -651,6 +651,26 @@ def test_gitignored_local_files_block_deletion_while_disposable_caches_allow_it(
 
 
 
+@pytest.mark.platforms("posix")
+def test_inspection_lists_another_users_launchers_for_the_checkout(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_home, reign_home = _seed_reign_home(tmp_path, monkeypatch)
+    source_root = reign_home / "reign"
+    _init_source_repo(source_root)
+    link = fake_home / ".local" / "bin" / "reign"
+    link.parent.mkdir(parents=True)
+    link.symlink_to(source_root / "reign")
+    forwarder = link.with_name("reign-acp")
+    forwarder.write_text(f'#!/bin/sh\nexec {link} acp "$@"\n', encoding="utf-8")
+    other_uid = link.lstat().st_uid + 1
+    monkeypatch.setattr(os, "geteuid", lambda: other_uid)
+
+    shims = inspect_source_install(reign_home, running_bundle_root=_fake_bundle_root(tmp_path)).cli_shims
+
+    assert {str(link), str(forwarder)} <= set(shims)
+
+
 def test_windows_base64_cmd_launcher_is_detected_and_removed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

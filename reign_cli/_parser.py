@@ -34,10 +34,14 @@ def _cfg_path() -> str:
     it re-homes the process to the sticky ``active_profile``; ``get_reign_home()`` would emit the
     "[REIGN_HOME fallback] ... wrong profile" warning on every ``reign`` command for that
     throwaway help string. Read the process home directly: after the override it IS the profile home.
+
+    ``%`` is doubled because argparse %-formats every help string (Python 3.14 validates it inside
+    ``add_argument``): a home such as ``~/100%/reign`` otherwise raised ``badly formed help string``
+    while building the parser, so every ``reign`` command died before it ran.
     """
     from reign_constants import display_reign_home, get_process_reign_home
 
-    return f"{display_reign_home(get_process_reign_home())}/config.yaml"
+    return f"{display_reign_home(get_process_reign_home())}/config.yaml".replace("%", "%%")
 
 
 @lru_cache(maxsize=1)

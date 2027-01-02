@@ -31,7 +31,6 @@
     "reign_cli/cron.py": 1,
     "reign_cli/main.py": 1,
     "reign_cli/web_server.py": 1,
-    "plugins/platforms/raft/adapter.py": 1,
     "plugins/platforms/slack/adapter.py": 1,
     "pm/launch.py": 1
   },
@@ -56,7 +55,6 @@
     "reign_cli/venv_sync.py": "loaded by path across the update swap",
     "reign_cli/web_server.py": "module-level sys.path edit left for part 2b",
     "reign_constants.py": "runs before any Reign package imports",
-    "plugins/platforms/raft/adapter.py": "module-level sys.path edit left for part 2b",
     "plugins/platforms/slack/adapter.py": "module-level sys.path edit left for part 2b",
     "pm/environments.py": "pm must not import reign_cli",
     "pm/launch.py": "pm must not import reign_cli",

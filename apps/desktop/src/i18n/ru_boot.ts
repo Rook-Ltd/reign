@@ -30,7 +30,13 @@ export const ruBoot = {
       backendStopped: 'Бэкенд остановлен',
       desktopBootFailed: 'Не удалось запустить приложение',
       gatewayConnectionLost: 'Соединение с шлюзом потеряно',
+      machineUpdating: machine => `Reign на ${machine} обновляется`,
+      machineUpdatingDetail: 'Чаты снова откроются, когда обновление закончится. Reign переподключится сам.',
+      gatewayStopped: machine => (machine ? `Reign на ${machine} остановлен` : 'Reign на этой машине остановлен'),
+      gatewayStoppedDetail: 'Его остановили на той машине, поэтому сам он не запустится. Запустите его, когда понадобятся чаты.',
+      startStoppedGateway: 'Запустить Reign',
       gatewaySignInRequired: 'Требуется вход в шлюз',
+      machineSignedOut: machine => `Вы вышли из системы на ${machine}`,
       ipcBridgeUnavailable: 'IPC-мост приложения недоступен.'
     },
     causes: {

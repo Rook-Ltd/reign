@@ -103,7 +103,7 @@ describe('usePortalAnnouncements', () => {
     expect(lastAnnouncement()).toBe('Reign is listening')
 
     view.rerender(<Probe conversationActive conversationMuted conversationStatus="listening" />)
-    expect(lastAnnouncement()).toBe('Reign is muted')
+    expect(lastAnnouncement()).toBe('Your microphone is muted')
 
     view.rerender(<Probe conversationActive conversationMuted={false} conversationStatus="listening" />)
     expect(lastAnnouncement()).toBe('Reign is listening')

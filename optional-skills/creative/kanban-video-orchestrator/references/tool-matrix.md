@@ -279,7 +279,7 @@ key is present in `${REIGN_HOME:-~/.reign}/.env` (or macOS Keychain) before firi
 | Kling | `KLING_API_KEY` | image-to-video-generator (alternate) |
 | Luma | `LUMA_API_KEY` | image-to-video-generator (alternate) |
 | Suno | `SUNO_API_KEY` | music-supervisor (paired with `songwriting-and-ai-music`) |
-| Spotify | `SPOTIFY_CLIENT_ID` + `SPOTIFY_CLIENT_SECRET` | music-supervisor (paired with `spotify` skill) |
+| Spotify | `SPOTIFY_CLIENT_ID` + `SPOTIFY_CLIENT_SECRET` | music-supervisor (paired with the `spotify` plugin's tools) |
 | Anthropic | `ANTHROPIC_API_KEY` | every Reign profile (Claude) |
 
 If a key is missing, prompt the user to add it. Storage methods, in order of

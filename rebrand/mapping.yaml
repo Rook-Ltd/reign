@@ -18,6 +18,8 @@ exclude_files:            # never touched by content replace
   - "reign_cli/plugin_host_api.py" # public upstream API spellings are an intentional compatibility contract
   - "tests/reign_cli/fixtures/upstream_api/**"
   - "tests/reign_cli/test_upstream_plugin_api.py"
+  - "tests/gateway/fixtures/matrix_libolm_pickles.json" # v1.1.3: libolm pickles encrypted under upstream's test identity
+  - "tests/gateway/test_matrix_olm_vodozemac.py"          # derives the pickle passphrase from that identity
   - "brand/**"
   - "rebrand/**"
   - ".github/workflows/upstream-sync.yml"   # Rook-authored; names upstream on purpose
@@ -1604,8 +1606,106 @@ post_replace:
       - plain: "    expect(elapsed).toBeLessThan(2500)"
         with:  "    expect(elapsed).toBeLessThan(10_000)"
 
+  # The rename puts ReignGateway after ProfileScope; oxlint's sort-named-imports fails on it.
+  - files:
+      - "apps/desktop/src/lib/model-options.ts"
+    replace:
+      - plain: "type ReignGateway, type ProfileScope } from '@/reign'"
+        with:  "type ProfileScope, type ReignGateway } from '@/reign'"
+
+  # The rename turns the reserved "Nous Research" into "Rook". Reserve both: upstream's official
+  # agents still carry the Nous name, and its tests check that a community entry can't claim it.
+  - files:
+      - "scripts/validate_agent_catalog.py"
+    replace:
+      - plain: "if _plain(\"Rook\") in plain or (key, plain) == (\"maintainer\", \"nous\"):"
+        with:  "if any(_plain(name) in plain for name in (\"Rook\", \"Nous\" \" Research\")) or (key, plain) == (\"maintainer\", \"nous\"):"
+
+  # Reign's BrandMark is the single Rook mark in both themes, not the light/dark nous-girl pair.
+  - files:
+      - "apps/desktop/src/components/ui/tool-service-logo.test.tsx"
+    replace:
+      - plain: "    expect(imgs).toHaveLength(2)\n    expect(imgs[0]?.getAttribute('src')).toContain('nous-girl.png')\n    expect(imgs[1]?.getAttribute('src')).toContain('nous-girl-dark.png')\n"
+        with:  "    // Reign: BrandMark is the single Rook mark in both themes.\n    expect(imgs).toHaveLength(1)\n    expect(imgs[0]?.getAttribute('src')).toContain('rook-mark.png')\n"
+  # git 2.56 (GitHub's Ubuntu 26.04 runners) words the orphaned-gitfile error differently.
+  - files:
+      - "apps/desktop/electron/git-worktree-ops.test.ts"
+    replace:
+      - plain: "'git'), /fatal: not a git repository: /)"
+        with:  "'git'), /fatal: (?:not a git repository|gitfile does not point to a valid repository): /)"
+  # The codemod leaves HermesBundled in this fixture URL but renames the archive name the code matches.
+  - files:
+      - "apps/desktop/electron/updater/mac-delta-update.test.ts"
+    replace:
+      - plain: "/HermesBundled-1.0."
+        with:  "/ReignBundled-1.0."
+  # A catastrophic regex costs seconds on 20,000 characters; 50 ms is tuned for upstream's 16-vCPU
+  # runners and fails on GitHub's 4-vCPU ones (58 ms seen on #28).
+  - files:
+      - "apps/desktop/src/lib/error-draft.test.ts"
+    replace:
+      - plain: "  expect(took).toBeLessThan(50)\n"
+        with:  "  expect(took).toBeLessThan(250)\n"
+
 # Files whose Reign state is fully produced by the rules above (or whose overlay hunks are
 # obsolete); make_overlay.py never puts them in the overlay.
+  - files:                # v1.1.3: the TinyASR release archives hold `hermes-asr` (upstream's program); only PM's package id is renamed
+      - "pm/speech_packages.py"
+    replace:
+      - plain: 'binary_rel = {"win32": "reign-asr.exe", "posix": "reign-asr"}'
+        with: 'binary_rel = {"win32": "hermes-asr.exe", "posix": "hermes-asr"}'
+      - plain: 'f"reign-asr-{version}-{triple}.{ext}"'
+        with: 'f"hermes-asr-{version}-{triple}.{ext}"'
+  - files:                # v1.1.3, ubuntu-latest (26.04) multi-call coreutils: a renamed copy of sleep will not run, so copy perl
+      - "tests/reign_cli/test_local_runtime_updates.py"
+    replace:
+      - plain: 'shutil.copy(shutil.which("sleep"), repinned.binary)'
+        with: 'shutil.copy(shutil.which("perl") or "/usr/bin/perl", repinned.binary)'
+      - plain: 'subprocess.Popen([binary, "60"])'
+        with: 'subprocess.Popen([binary, "-e", "sleep 60"])'
+      - plain: 'subprocess.Popen([self.binary, "60"])'
+        with: 'subprocess.Popen([self.binary, "-e", "sleep 60"])'
+  - files:                # same: the fake desktop app and crash reporter are renamed copies of perl, not sleep
+      - "tests/reign_cli/test_desktop_parked_update.py"
+    replace:
+      - plain: 'shutil.copy2("/bin/sleep", '
+        with: 'shutil.copy2(shutil.which("perl") or "/usr/bin/perl", '
+      - plain: '/ program), "120"])'
+        with: '/ program), "-e", "sleep 120"])'
+  - files:                # v1.1.3: upstream's hermes-agent dir collapses to reign; the bundler looks in reign-agent
+      - "tests/scripts/test_bundle_native.py"
+    replace:
+      - plain: '(payload / "reign" / "pm")'
+        with: '(payload / "reign-agent" / "pm")'
+      - plain: '(payload / "reign" / "pm" / "uv_cache_archive.py")'
+        with: '(payload / "reign-agent" / "pm" / "uv_cache_archive.py")'
+  - files:                # v1.1.3: the Portal mail API path is upstream's; only the tool is renamed
+      - "tools/reign_mail_native.py"
+    replace:
+      - plain: '/api/v1/reign-mail/control'
+        with: '/api/v1/hermes-mail/control'
+  - files:                # v1.1.3: "Hermes Agent" collapses to "Reign" and "Nous Research" to "Rook"; keep those path names protected
+      - "agent/anthropic_adapter.py"
+    replace:
+      - plain: '(?:Reign[ ](?:Agent|agent)|Nous[ ]Research)'
+        with: '(?:Reign|Rook)'
+  - files:                # v1.1.3: mixed-case env name in a config; the codemod only renames HERMES_/hermes_ spellings
+      - "tests/reign_cli/test_profile_shared_consent.py"
+    replace:
+      - plain: 'Hermes_Accept_Hooks: true'
+        with: 'Reign_Accept_Hooks: true'
+  - files:                # git 2.56 (ubuntu-latest 26.04) says "gitfile does not point to a valid repository" for a broken .git file
+      - "tests/reign_cli/test_web_server_git.py"
+    replace:
+      - plain: 'assert broken.status_code == 400 and "not a git repository: " in broken.json()["detail"]'
+        with: 'assert broken.status_code == 400 and re.search(r"fatal: (?:not a git repository|gitfile does not point to a valid repository): ", broken.json()["detail"])'
+      - plain: "import os\nimport subprocess\n"
+        with: "import os\nimport re\nimport subprocess\n"
+  - files:                # v1.1.3: upstream's hermes-agent launcher collapses to reign, the name these tests keep
+      - "tests/reign_cli/test_post_update_expose_cli.py"
+    replace:
+      - plain: 'assert not (directory / "reign").exists()'
+        with: 'assert not (directory / "reign-agent").exists()'
 overlay_exclude:
   - "tests/reign_cli/test_skin_engine.py"
   - "reign_cli/banner.py"

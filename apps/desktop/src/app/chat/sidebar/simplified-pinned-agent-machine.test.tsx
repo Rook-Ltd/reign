@@ -65,8 +65,8 @@ it('names the machine of each pinned chat once the agents span several machines'
   ])
 })
 
-it('keeps the plain profile label on a single machine', () => {
-  expect(pinnedAgentText([agent('laptop', 'Laptop', 'Coder')], [chat('a', 'laptop')])).toEqual(['Reign'])
+it('names a single machine’s agent as its card does, without the machine', () => {
+  expect(pinnedAgentText([agent('laptop', 'Laptop', 'Coder')], [chat('a', 'laptop')])).toEqual(['Coder'])
 })
 
 it('keeps a single Cloud machine’s default agent named after its machine', () => {

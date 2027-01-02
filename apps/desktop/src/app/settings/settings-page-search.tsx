@@ -9,6 +9,7 @@ import { Search } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 import { openCommandPalettePage } from '@/store/command-palette'
 
+import { AskReignSettingsRow } from '../command-palette/ask-reign'
 import { SETTINGS_ROUTE } from '../routes'
 
 import { SETTINGS_PAGE_SEARCH_SLOT } from './page-search-focus'
@@ -124,6 +125,7 @@ export function SettingsPageSearchResults({ entries, onSelect, query }: Settings
           </SettingsCard>
         </section>
       ))}
+      <AskReignSettingsRow onSelect={onSelect} query={query} />
     </div>
   )
 }
@@ -147,6 +149,7 @@ export function SettingsPageSearchEmpty({ query }: { query: string }) {
         <Codicon aria-hidden name="search" />
         {t.settings.search.searchAll}
       </Button>
+      <AskReignSettingsRow query={query} />
     </div>
   )
 }

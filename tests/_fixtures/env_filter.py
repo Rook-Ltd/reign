@@ -180,6 +180,8 @@ _REIGN_BEHAVIORAL_VARS = frozenset({
     # tree; tests must discover the checkout's plugins/ (get_bundled_plugins_dir), not a
     # different release's.
     "REIGN_BUNDLED_PLUGINS",
+    "REIGN_BUNDLED_AGENT_CATALOG",
+    "REIGN_BUNDLED_PLUGIN_CATALOG",
     "REIGN_DEV",
     "REIGN_CONTAINER",
     "REIGN_EPHEMERAL_SYSTEM_PROMPT",
@@ -209,6 +211,11 @@ _REIGN_BEHAVIORAL_VARS = frozenset({
     "REIGN_DELEGATED_CHILD_CONTEXT",
     "REIGN_TURN_LINEAGE",
     "REIGN_TENANT",
+    # Test-runner quarantine selection applies at pytest collection time (before fixtures);
+    # blank inside tests so nested runner/pytest subprocesses never inherit the outer CI lane's filter.
+    "REIGN_TEST_QUARANTINE_MODE",
+    "REIGN_TEST_QUARANTINE_MANIFEST",
+    "REIGN_TEST_QUARANTINE_IDS",
     # Honcho host selection changes which nested config block wins. A local
     # shell override leaked "myhost" into the full suite and flipped 20
     # otherwise-unrelated config tests away from the default "reign" host.

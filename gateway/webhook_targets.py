@@ -4,7 +4,7 @@ webhook adapter (route load) and ``reign webhook`` (subscribe / list). Plugin di
 from contextlib import suppress
 
 BUILTIN_DELIVER_PLATFORMS = frozenset({
-    "telegram", "discord", "slack", "signal", "sms", "whatsapp", "matrix", "mattermost",
+    "telegram", "discord", "slack", "signal", "whatsapp", "matrix", "mattermost",
     "email",
     "bluebubbles",
     # Left core for a catalog plugin, still a saved route's target: a route a secondary profile's plugin serves is

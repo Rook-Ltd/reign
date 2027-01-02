@@ -53,13 +53,14 @@ def finite_clarify_reply():
 
 def unattended_turn():
     # `reign -z`: nobody can answer a prompt, so the classic one-shot contract auto-approves
-    # (legacy oneshot.py set REIGN_YOLO_MODE). `-q` stays single-query (approvals.single_query_mode).
+    # (legacy oneshot.py set REIGN_YOLO_MODE). `-q` stays single-query (approvals.single_query_mode),
+    # and so does a `-z` a Reign turn launched: ``approval.gate._yolo_active`` checks both flags.
     return _unattended_turn.get()
 
 
 def reign_launched_turn():
-    """A finite turn a Reign turn submitted (its ``chat -q`` ran under the terminal tool, or a Kanban
-    worker): no person asked for it, so its remote repository writes are refused like the
+    """A finite turn a Reign turn submitted (its ``chat -q`` / ``-z`` ran under the terminal tool, or a
+    Kanban worker): no person asked for it, so its remote repository writes are refused like the
     starting turn's (``approval.gate``). Admission only ever adds this, never clears it."""
     return _reign_launched_turn.get()
 

@@ -29,11 +29,14 @@ description: "The Reign modules and names a plugin may import; reign plugins val
 
 # Public plugin API
 
-:::caution[New Python plugins: import only `reign_sdk`]
+:::caution[Python plugins: import only `reign_sdk`]
 Import Reign code only from `reign_sdk` and its public submodules (see the
 [Python SDK guide](./sdk-guide.md)). The `agent.*`, `reign_cli.*`, `providers.*` and other module rows
-stay listed for existing `register(ctx)` plugins and for cases
-[outside the current SDK](./sdk-guide.md#outside-the-current-sdk).
+stay listed for legacy `register(ctx)` plugins that have not moved yet.
+
+Starting January 31, 2027, plugin catalog CI rejects Python plugins that do not use `reign_sdk`.
+[Migrate now](./sdk-guide.md#migrate-a-native-plugin). If the SDK lacks something you need,
+[ask for a seam](./sdk-guide.md#outside-the-current-sdk) early.
 :::
 
 These are the Reign modules and names a plugin may import. `reign plugins validate` reads the same

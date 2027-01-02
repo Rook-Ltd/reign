@@ -37,9 +37,15 @@ export const enBoot = {
         'Still trying to reconnect. You can keep reading and drafting. If this keeps up, reconnect now or check your connection settings.',
       reconnectNow: 'Reconnect now',
       connectionSettings: 'Connection settings',
+      machineUpdating: machine => `Reign on ${machine} is being updated`,
+      machineUpdatingDetail: 'Its chats open again when the update finishes. Reign reconnects by itself.',
+      gatewayStopped: machine => (machine ? `Reign is stopped on ${machine}` : 'Reign is stopped on that machine'),
+      gatewayStoppedDetail: 'Someone stopped it there, so Reign did not start it again by itself. Start it when you need its chats.',
+      startStoppedGateway: 'Start Reign',
       gatewaySignInRequired: 'Your remote Reign signed you out',
       gatewaySignInRequiredDetail: 'Sign in again to reconnect. Your chats and settings are safe.',
       signInAgain: 'Sign in again',
+      machineSignedOut: machine => `Signed out of ${machine}`,
       ipcBridgeUnavailable: "Reign Desktop couldn't talk to its own background layer. Restart the app."
     },
     // Plain causes for a local backend boot failure (`classifyBootFailure`);

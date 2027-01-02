@@ -9,7 +9,7 @@ import { runPreviewGuestScript, withPreviewDeadline } from './preview-drive-chan
 const rect = { height: 20, width: 40, x: 10, y: 10 }
 const originalDesktop = window.reignDesktop
 const guestWindow = window as Window & {
-  __reignAnnotate?: { beginCapture: () => Promise<void>; endCapture: () => void }
+  __reignAnnotate?: { beginCapture: () => Promise<boolean>; endCapture: () => boolean }
 }
 
 afterEach(() => {
@@ -31,9 +31,13 @@ function setup(stalled: 'begin' | 'capture' | 'cleanup' | 'read' | 'viewport') {
       if (stalled === 'begin') {
         await pending.promise
       }
+
+      return true
     },
     endCapture: () => {
       pinsVisible = true
+
+      return true
     }
   }
   const execute = async (code: string) => {
@@ -98,7 +102,7 @@ describe('bounded first-party preview work', () => {
     const rejected = expect(result).rejects.toThrow()
     await vi.advanceTimersByTimeAsync(0)
     const replacementCleanup = vi.fn()
-    guestWindow.__reignAnnotate = { beginCapture: async () => undefined, endCapture: replacementCleanup }
+    guestWindow.__reignAnnotate = { beginCapture: async () => true, endCapture: replacementCleanup }
     lifetime.abort()
     await rejected
     expect(fixture.leases.size).toBe(0)

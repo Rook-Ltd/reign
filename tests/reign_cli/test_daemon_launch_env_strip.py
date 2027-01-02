@@ -23,7 +23,9 @@ LEAKS = {**SUPERVISOR_LEAKS, 'REIGN_ACCEPT_HOOKS': '1', 'REIGN_KANBAN_TASK': 't_
          'REIGN_TENANT': 'acme', 'REIGN_SESSION_SOURCE_EXPLICIT': '1', 'REIGN_TURN_AUTHOR': '{"handle":"x"}',
          'REIGN_INTERACTIVE': '1', 'REIGN_GATEWAY_SESSION': '1', 'REIGN_SINGLE_QUERY_SESSION': '1',
          'REIGN_SESSION_ID': 'launching-turn', 'REIGN_SESSION_KEY': 'agent:main:tui:x',
-         'REIGN_SESSION_PLATFORM': 'tui', 'REIGN_SESSION_CHAT_ID': 'c1', 'REIGN_CRON_SESSION': '1',
+         'REIGN_SESSION_PLATFORM': 'tui', 'REIGN_SESSION_CHAT_ID': 'c1', 'REIGN_CRON_SESSION': '1', 'REIGN_CRON_SCRIPT': '1',
+         # Else a cron script's `reign -z` reads as run by the turn (or delegate) that started the daemon.
+         'REIGN_TURN_LINEAGE': '1', 'REIGN_DELEGATED_CHILD_CONTEXT': '/x',
          # A terminal running under a systemd service: not the daemon's own supervisor.
          'INVOCATION_ID': 'terminal-scope', 'JOURNAL_STREAM': '8:1',
          # A process below a Type=notify gateway: the unit's notify socket and watchdog are its main PID's.

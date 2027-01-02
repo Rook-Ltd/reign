@@ -1,4 +1,13 @@
 
+.github/workflows/README.md
+   650: | `deploy-docs-vercel.yml`, **Deploy Docs (Vercel)** | `push: main` on `apps/docs/**`, itself; `workflow_dispatch` | Upstream `main` only (a branch dispatch is 
+
+.github/workflows/deploy-docs-vercel.yml
+   4: # hermesagent.com serves at /docs, and lets Vercel build it. Vercel hands its own builds the
+
+.github/workflows/docs-search-monitor.yml
+   3: # Live check that search works on hermesagent.com/docs. Search
+
 <binary path>
    apps/bootstrap-installer/public/nous-girl.png
    apps/desktop/public/nous-girl-dark.png
@@ -7,12 +16,31 @@
    reign_cli/assets/nous-girl-black.png
    reign_cli/assets/nous-girl-white.png
 
+CONTRIBUTING.md
+   384: ├── apps/docs/                # Documentation site, own install/lockfile (hermesagent.com/docs)
+
 README.md
+   197: All documentation lives at **[hermesagent.com/docs](https://hermesagent.com/docs/)**:
    280: Reign is built on [Hermes Agent](https://github.com/NousResearch/hermes-agent) by Nous Research, released under the MIT license. See [NOTICE](NOTICE) for detail
 
 apps/desktop/src/app/chat/sidebar/simplified-gateway-header.test.tsx
    333: expect(screen.queryByText('hermes.local')).toBeNull()
    345: expect(screen.getByText('hermes.local')).toBeTruthy()
+
+apps/desktop/src/app/right-sidebar/terminal/terminal-gateway.test.ts
+   129: expect(url.origin + url.pathname).toBe('wss://homelab.example/hermes/api/host-terminal')
+
+apps/desktop/src/app/settings/delegation/model-route-dialog.test.tsx
+   188: const proxyUpper = { slug: 'proxy-upper', name: 'NOUS', models: ['proxy-upper-1'] }
+   213: mount({ name: 'upper', description: 'Mixed case', provider: 'NOUS', model: 'hermes-4' })
+
+apps/desktop/src/app/settings/fallback-models-field.test.tsx
+   280: { provider: 'NOUS', model: 'hermes-4', ...routing }
+   583: const proxy = { name: 'NOUS', slug: 'proxy', models: ['proxy-1'] }
+   588: renderField([{ provider: 'NOUS', model: 'hermes-4' }])
+
+apps/desktop/src/app/settings/voice-page.test.tsx
+   234: ['NOUS', 'marin', 'spruce'],
 
 apps/desktop/src/app/settings/web-access-settings.test.tsx
    124: expect(link.getAttribute('href')).toContain('#one-owner-per-hermes')
@@ -46,6 +74,33 @@ apps/desktop/src/lib/linear-issue-links.test.ts
    252: const lookups = ids.map(identifier => loadLinearIssuePreview({ identifier, workspace: 'hermes' }))
    285: const lookups = ids.map(identifier => loadLinearIssuePreview({ identifier, workspace: 'hermes' }).catch(() => null))
 
+apps/desktop/src/store/editorial-notices.test.ts
+   61: '//hermesagent.com/blog',
+
+apps/desktop/src/store/editorial-notices.ts
+   89: 'hermesagent.com',
+   95: const EDITORIAL_SUBDOMAINS: ReadonlySet<string> = new Set(['hermesagent.com', 'nousresearch.com'])
+
+apps/docs/content/en/getting-started/official-domains.md
+   12: Rook operates `hermesagent.com`, plus `nousresearch.com` and its subdomains. The ones Reign uses:
+   16: | [hermesagent.com](https://hermesagent.com/) | The Reign website: documentation, Desktop downloads, and the `install.sh` / `install.ps1` installers. The docs m
+   17: | [hermes-agent.nousresearch.com](https://hermes-agent.nousresearch.com/) | The previous address. Its website, documentation, and Desktop pages now redirect to 
+   32: The script installers are served from `hermesagent.com`:
+   50: - **Any domain that is not `hermesagent.com`, `nousresearch.com`, or a subdomain of `nousresearch.com`** (apart from the accounts listed above), even when it co
+   59: 3. **Check the host name** against the rule above: if it is not `hermesagent.com`, `nousresearch.com`, or a subdomain of `nousresearch.com`, and not one of the 
+
+apps/docs/content/en/user-guide/mobile.md
+   174: - **Overview page:** [hermesagent.com/mobile](https://hermesagent.com/mobile)
+
+apps/docs/next.config.mjs
+   32: missing: [{ type: 'host', value: 'hermesagent\\.com' }],
+
+apps/docs/og/design/card.html
+   174: mono('hermesagent.com/docs', 100, 516, 27, INK, 500);
+
+apps/docs/tests/proxy.test.mjs
+   43: const request = (path, headers = {}) => proxy(new NextRequest(`https://${headers.host ?? 'hermesagent.com'}${path}`, { headers }));
+
 evals/first_token_overhead/overhead.py
    41: NOUS = "https://inference-api.nousresearch.com/v1"
    128: head = (f"model:\n  provider: custom\n  base_url: {NOUS}\n  api_key: \"${{NOUS_PROBE_KEY}}\"\n"
@@ -71,11 +126,11 @@ reign_cli/catalog_platforms.py
    84: credentials are served (``hermes-tag`` overrides Feishu with the same ``FEISHU_*``), so naming it would
 
 reign_cli/left_core_migration/platform_use.py
-   270: """The community ``hermes-tag`` plugin overrides Feishu by importing core's bundled adapter, gone here."""
-   271: if not plugin_present("hermes-tag", home):
-   273: return ("The community 'hermes-tag' plugin in this profile extends the Feishu adapter Reign core no longer "
-   275: "same FEISHU_* settings. Update hermes-tag once it supports the feishu plugin, or remove it "
-   276: "(`reign plugins remove hermes-tag`).")
+   230: """The community ``hermes-tag`` plugin overrides Feishu by importing core's bundled adapter, gone here."""
+   231: if not plugin_present("hermes-tag", home):
+   233: return ("The community 'hermes-tag' plugin in this profile extends the Feishu adapter Reign core no longer "
+   235: "same FEISHU_* settings. Update hermes-tag once it supports the feishu plugin, or remove it "
+   236: "(`reign plugins remove hermes-tag`).")
 
 scripts/contributor_audit.py
    51: re.compile(r"^nousbot(-eng)?$", re.IGNORECASE),
@@ -97,7 +152,7 @@ tests/agent/test_moa_usage_and_context.py
    186: response = SimpleNamespace(id="resp-moa-nousage", usage=None)
 
 tests/agent/test_skill_utils.py
-   530: "  hermes:\n"
+   564: "  hermes:\n"
 
 tests/cron/test_cron_prompt_injection_skill.py
    150: "  hermes:\n"
@@ -134,6 +189,17 @@ tests/reign_cli/backup_keep_host/test_policy.py
    105: assert (dst / ".env").read_text() == "NOUS_API_KEY=DST-NOUS\nAPI_SERVER_KEY=DST-API\n"
    150: assert "NOUS_API_KEY=SRC-NOUS" in (dst / ".env").read_text()
 
+tests/reign_cli/test_config_migration_69_nous_stt.py
+   15: NOUS = {"provider": "nous"}
+   65: (NOUS, {}), (LEGACY, {}), ({"use_gateway": True}, {}),
+   66: ({**NOUS, "openai": {"model": "whisper-1", "timeout": 90}, "language": "de", "prompt": "Reign"},
+   88: {**NOUS, "openai": {"model": "gpt-4o-transcribe"}}, {**LEGACY, "openai": {"model": "gpt-transcribe"}},
+   89: {**NOUS, "openai": {"base_url": "http://speech.lan/v1"}}, {**NOUS, "openai": {"api_key": "own"}},
+   91: {**NOUS, "enabled": False}, {**NOUS, "language": "ca"}, {**NOUS, "openai": {"language": "ca"}},
+   92: {**NOUS, "language": "fr", "openai": {"language": "de"}}, {**NOUS, "language": "ca", "local": {"language": "fr"}},
+   93: {**NOUS, "local": {"model": "small"}},
+   ... 6 more
+
 tests/reign_cli/test_curator_status.py
    46: "  hermes:\n"
 
@@ -167,6 +233,10 @@ tests/reign_cli/test_platform_plugin_install_race.py
 tests/reign_cli/test_serve_cutover_diagnostics.py
    44: monkeypatch.setenv("REIGN_HOSTING", " Nous_Cloud ")
 
+tests/reign_cli/test_update_channel_packaged_hints.py
+   86: assert "hermesagent.com/docs/getting-started/updating#canary-nightly-builds" not in message
+   614: "hermesagent.com/docs/getting-started/updating#canary-nightly-builds",
+
 tests/reign_cli/test_web_backend_migration_routes.py
    430: for key, value in (("bound_host", "hermes.example"), ("bound_port", 443), ("auth_required", True)):
 
@@ -191,4 +261,4 @@ web/src/index.css
 website/docusaurus.config.ts
    238: copyright: `Reign by Rook · Built on Hermes Agent (MIT) · ${new Date().getFullYear()}`,
 
-residual: 110 lines in 41 files
+residual: 151 lines in 58 files

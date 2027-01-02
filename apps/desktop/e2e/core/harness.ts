@@ -89,7 +89,8 @@ export function createCoreSandbox(label: string): CoreSandbox {
       stopSandboxGatewayDaemons(root, reignHome)
 
       if (!process.env.REIGN_E2E_CORE_KEEP) {
-        fs.rmSync(root, { recursive: true, force: true })
+        // Windows keeps a killed process's files locked for a moment (EPERM).
+        fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
       }
     }
   }

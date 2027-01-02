@@ -768,7 +768,7 @@ class TestProfileScopedAudio:
 
         seen = {}
 
-        def _fake_transcribe(path):
+        def _fake_transcribe(path, **_kw):
             from reign_constants import get_reign_home
 
             seen["home"] = str(get_reign_home())

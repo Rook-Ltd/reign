@@ -309,6 +309,21 @@ async function probeRemotePlatform(ssh) {
   return { os: osName, arch }
 }
 
+// Whether anything of Reign is on a POSIX host, as one answer: the places locateReign looks, plus an
+// install or a config, so a launcher missing mid-update is not "no Reign". Same text in
+// reign_cli/machine_notes.py (REIGN_PRESENCE_SH).
+const REIGN_PRESENCE_SH =
+  'h="${REIGN_HOME:-$HOME/.reign}"; if bash -lc "command -v reign" >/dev/null 2>&1 || ' +
+  '[ -x "$HOME/.local/bin/reign" ] || [ -x /usr/local/bin/reign ] || [ -d "$h/reign" ] || ' +
+  '[ -e "$h/config.yaml" ]; then echo REIGN_PRESENT; else echo REIGN_ABSENT; fi'
+
+/** True or false when the host answered; null for any other output. Rejects when the session failed. */
+async function probeReignPresence(ssh): Promise<boolean | null> {
+  const answer = String(await ssh.exec(REIGN_PRESENCE_SH)).trim().split('\n').pop()?.trim()
+
+  return answer === 'REIGN_PRESENT' ? true : answer === 'REIGN_ABSENT' ? false : null
+}
+
 // The REIGN_HOME the remote dashboard will use (explicit env wins, else
 // ~/.reign). Recorded in the lockfile so a future reuse can tell it's the same
 // state store; best-effort.
@@ -380,6 +395,9 @@ async function assertRemoteInstallUpdateClear(ssh, reignHome, reignPath = '') {
         : 'The remote Reign update marker is unreadable, malformed, or locked; refusing SSH startup.'
   )
 
+  // Proof that an update is running, unlike a marker nobody could judge (ssh-machine-updating.ts).
+  error.updateRunning = Boolean(live) || observation === 'HELD'
+  error.reignHome = reignHome
   error.kind = 'update-in-progress'
   throw error
 }
@@ -1839,6 +1857,7 @@ export {
   openForward,
   ownershipDirectory,
   pidIsOurDashboard,
+  probeReignPresence,
   probeReignVersion,
   probeRemotePlatform,
   probeRemoteReignHome,

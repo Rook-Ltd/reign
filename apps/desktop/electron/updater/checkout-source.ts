@@ -67,9 +67,18 @@ export async function sourceUpdateEnvironment(
   reignHome: string,
   note?: (message: string) => void
 ): Promise<NodeJS.ProcessEnv> {
+  return installationEnvironment(updateRoot, reignHome, await updateProxyEnv(process.env, note, updateRoot, reignHome))
+}
+
+/** The same without the proxy, for a child that only reads this machine: finding one can wait on the network. */
+function installationEnvironment(
+  updateRoot: string,
+  reignHome: string,
+  proxy: NodeJS.ProcessEnv = {}
+): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    ...(await updateProxyEnv(process.env, note, updateRoot, reignHome)),
+    ...proxy,
     ...buildDesktopBackendEnv(),
     REIGN_HOME: reignHome,
     REIGN_INSTALL_ROOT: updateRoot
@@ -83,6 +92,47 @@ export async function sourceUpdateEnvironment(
   }
 
   return env
+}
+
+const ACTIVE_WORK_TIMEOUT_MS = 15_000
+
+export interface SourceActiveWork {
+  work: readonly unknown[]
+  /** False when the update could only wait for some of it. */
+  canStop: boolean
+}
+
+/**
+ * What this device's own gateways are running (`reign_cli/source_active_work.py`), whatever machine
+ * serves the app. Empty when that cannot be told in time: the update then waits for it unasked.
+ */
+export async function readSourceActiveWork(
+  probe: Pick<SourceUpdateProbe, 'reignHome' | 'python' | 'updateRoot'>,
+  log: (message: string) => void
+): Promise<SourceActiveWork> {
+  try {
+    const managed = existsSync(path.join(probe.updateRoot, 'pm'))
+    const command = managed ? resolveInstallationLauncher(probe.updateRoot, false, probe.reignHome) : probe.python
+
+    if (!command) {
+      throw new Error('no interpreter for this installation')
+    }
+
+    const { stdout } = await execute(command, [managed ? '--run-module' : '-m', 'reign_cli.source_active_work'], {
+      cwd: probe.updateRoot,
+      env: installationEnvironment(probe.updateRoot, probe.reignHome),
+      encoding: 'utf8',
+      timeout: ACTIVE_WORK_TIMEOUT_MS
+    })
+
+    const answer = JSON.parse(stdout) as { active_work?: unknown; can_stop?: unknown }
+
+    return { work: Array.isArray(answer.active_work) ? answer.active_work : [], canStop: answer.can_stop === true }
+  } catch (error) {
+    log(`[updates] could not tell what this device is running: ${error instanceof Error ? error.message : String(error)}`)
+
+    return { work: [], canStop: false }
+  }
 }
 
 /** Python owns config identity and publication checks; this bridge only transports them. */

@@ -1,5 +1,7 @@
 """Resource resolution: where a tool or application is, and what state it is in."""
 
+from contextlib import suppress
+
 from reign_platform.resolver.base import Effort, Inspection, Probe, Probeable, Resolver
 from reign_platform.resolver.core import (
     ABSENT,
@@ -19,7 +21,9 @@ from reign_platform.resolver.git import (
     is_usable_git_executable,
     resolve_usable_git,
 )
-from reign_platform.resolver.windows_system import system_tool
+
+with suppress(ImportError):  # a partly updated install may lack it; everything else here must still import
+    from reign_platform.resolver.windows_system import system_tool
 
 __all__ = [
     "ABSENT", "Candidate", "CheckState", "Effort", "GitResolution", "Inspection", "LookupContext",

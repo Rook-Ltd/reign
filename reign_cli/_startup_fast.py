@@ -270,10 +270,9 @@ def print_fast_version_info(*, check_updates: bool = True) -> None:
 
         print(format_banner_version_label())
     except Exception:
-        from reign_cli import __release_date__
-        from reign_cli.version_info import get_version_info
+        from reign_cli.version_info import get_version_info, release_date_text
 
-        print(f"Reign v{get_version_info().derived_version} ({__release_date__})")
+        print(f"Reign v{get_version_info().derived_version} ({release_date_text()})")
     print(f"Install directory: {project_root_str()}")
     # Authoritative resolver first (code-scoped stamp → managed → nix → git → pip; also self-heals
     # poisoned shared-home 'docker' stamps); cheap stdlib stamp probe only if it fails.

@@ -23,6 +23,7 @@ export class GatewayClient extends SharedGatewayClient {
         isTerminalBootstrapFailure(error.message) ? error.message.match(/^gateway unavailable: .*$/m)?.[0] : undefined,
       onLifecycle: recordParentLifecycle,
       replySurface: 'tui',
+      clientIdentity: () => ({ kind: 'tui', name: 'reign-tui' }),
       requestTimeoutMs: REQUEST_TIMEOUT_MS,
       sidecarUrl: envUrl('REIGN_TUI_SIDECAR_URL'),
       startupTimeoutMs: STARTUP_TIMEOUT_MS,

@@ -150,7 +150,7 @@ def unknown_provider_hint(provider_name: str) -> str:
                 "($10/mo subscription, OPENCODE_GO_API_KEY) via 'reign model'.")
     try:
         from reign_cli.config import validate_config_structure
-        issues = validate_config_structure()
+        issues = validate_config_structure(hooks=False)  # a broken hook explains no provider
         if not issues:
             return ""
         lines = ["Config issue detected — run 'reign doctor' for full diagnostics:"]

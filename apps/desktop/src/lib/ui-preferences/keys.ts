@@ -39,6 +39,8 @@ const SHARED_KEYS: ReadonlySet<string> = new Set([
   // Sessions sidebar and profile rail.
   'reign.desktop.agentShell.v1',
   'reign.desktop.agentsGroupedByWorkspace',
+  // Agents hidden from the chat list; each entry names its connection and profile.
+  'reign.desktop.hiddenSidebarAgents.v1',
   'reign.desktop.profileColors',
   'reign.desktop.profileOrder',
   'reign.desktop.profileRailVisible',
@@ -64,6 +66,7 @@ const SHARED_KEYS: ReadonlySet<string> = new Set([
   'reign.desktop.reasoning.collapsedByDefault',
   'reign.desktop.toolView.hideCodeDiffs',
   'reign.desktop.toolView.technical',
+  'reign.desktop.turnWorkFold.v1',
   // Shell, panes and behaviour.
   'reign.desktop.alwaysExternalLinks.v1',
   'reign.desktop.capabilities.catalogCardView',
@@ -86,6 +89,8 @@ const SHARED_KEYS: ReadonlySet<string> = new Set([
   'reign.desktop.tips.rotation.v1',
   'reign.desktop.tips.shownAt.v1',
   'reign.desktop.tours.v1',
+  // Failed routine runs the user dismissed (machine, agent and run are in each entry).
+  'reign.desktop.routines.dismissedRuns.v1',
   // Sound and media.
   'reign.desktop.autoSpeakReplies',
   'reign.desktop.completionSoundVariantId',
@@ -98,11 +103,17 @@ const SHARED_KEYS: ReadonlySet<string> = new Set([
   // visible-models is a diff against known-models: they only make sense together.
   'reign.desktop.known-models',
   'reign.desktop.model-presets',
+  'reign.desktop.modelPicker.filters.v1',
+  'reign.desktop.modelPicker.sort.v1',
   'reign.desktop.visible-models'
 ])
 
 /** Families whose scope rides in the key suffix (gateway aliases/order/collapsed). */
 const SHARED_PREFIXES: readonly string[] = ['reign.desktop.sidebar.gatewayGroups.v1.']
+
+/** Became shared after browsers had joined the store with values of their own, so a store that lacks
+ *  one never received it. Its atom must store its empty value: removing the key would bring a value back. */
+export const LATE_SHARED_KEYS: readonly string[] = ['reign.desktop.hiddenSidebarAgents.v1']
 
 export function isSharedPreferenceKey(key: string): boolean {
   return SHARED_KEYS.has(key) || SHARED_PREFIXES.some(prefix => key.startsWith(prefix))

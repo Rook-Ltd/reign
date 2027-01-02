@@ -8,7 +8,7 @@ import { Codicon } from '@/components/ui/codicon'
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { type Translations, useI18n } from '@/i18n'
 import { ShieldCheck, Star } from '@/lib/icons'
-import { platformStatusTone } from '@/lib/platform-status'
+import { platformInUse, platformStatusTone } from '@/lib/platform-status'
 import { normalize, prettyName } from '@/lib/text'
 import { cn } from '@/lib/utils'
 import type { MessagingCatalogPlatform, MessagingPlatformInfo } from '@/reign'
@@ -62,7 +62,7 @@ export function clampMessagingFilter(
 
 /** Team Gateway owns the platform's connection, so it is set up from the relay, not a direct bot. */
 const platformIsSetUp = (platform: MessagingPlatformInfo) =>
-  platform.configured || Boolean(platform.relay_exclusive)
+  platformInUse(platform) || Boolean(platform.relay_exclusive)
 
 const CHIP_TONES: Record<StatusTone, 'danger' | 'good' | 'neutral' | 'warn'> = {
   bad: 'danger',
@@ -82,7 +82,7 @@ export function platformChip(
     return { label: m.relayLink.title, tone: 'good' }
   }
 
-  if (!platform.configured) {
+  if (!platformInUse(platform)) {
     return { label: m.needsSetup, tone: 'warn' }
   }
 

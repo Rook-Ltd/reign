@@ -1407,9 +1407,9 @@ json.dump(sorted(leaf_paths(DEFAULT_CONFIG)), sys.stdout, indent=2)
           test -d ${reign}/share/reign/plugins || (echo "FAIL: plugins directory missing"; exit 1)
           echo "PASS: plugins directory exists"
 
-          test -f ${reign}/share/reign/plugins/platforms/irc/plugin.yaml || \
-            (echo "FAIL: irc plugin manifest missing"; exit 1)
-          echo "PASS: irc plugin manifest present"
+          test -f ${reign}/share/reign/plugins/platforms/ntfy/plugin.yaml || \
+            (echo "FAIL: ntfy plugin manifest missing"; exit 1)
+          echo "PASS: ntfy plugin manifest present"
 
           grep -q "REIGN_BUNDLED_PLUGINS" ${reign}/bin/reign || \
             (echo "FAIL: REIGN_BUNDLED_PLUGINS not in wrapper"; exit 1)
@@ -1452,6 +1452,50 @@ json.dump(sorted(leaf_paths(DEFAULT_CONFIG)), sys.stdout, indent=2)
           echo "PASS: i18n renders a human string via the wrapper override"
 
           echo "=== All bundled locales checks passed ==="
+          mkdir -p $out
+          echo "ok" > $out/result
+        '';
+
+        # Verify the wrapped package can read every bundled Marketplace agent.
+        bundled-agents = pkgs.runCommand "reign-bundled-agents" { } ''
+          set -e
+          echo "=== Checking bundled agents ==="
+          test -d ${reign}/share/reign/agent-catalog/bundled || \
+            (echo "FAIL: agent-catalog directory missing"; exit 1)
+          grep -q "REIGN_BUNDLED_AGENT_CATALOG" ${reign}/bin/reign || \
+            (echo "FAIL: REIGN_BUNDLED_AGENT_CATALOG not in wrapper"; exit 1)
+          echo "PASS: REIGN_BUNDLED_AGENT_CATALOG set in wrapper"
+          grep -q "REIGN_BUNDLED_PLUGIN_CATALOG" ${reign}/bin/reign || \
+            (echo "FAIL: REIGN_BUNDLED_PLUGIN_CATALOG not in wrapper"; exit 1)
+          echo "PASS: REIGN_BUNDLED_PLUGIN_CATALOG set in wrapper"
+
+          # The catalog root is a symlink into the store, and package paths
+          # refuse symlinks: resolve each package the way Add does.
+          export HOME=$(mktemp -d)
+          (cd "$HOME" && REIGN_BUNDLED_AGENT_CATALOG=${reign}/share/reign/agent-catalog \
+            REIGN_BUNDLED_PLUGIN_CATALOG=${reign}/share/reign/plugin-catalog \
+            SOURCE_AGENTS=${../agent-catalog}/bundled \
+            ${reignVenv}/bin/python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          from reign_cli import agent_catalog as catalog
+
+          names = {path.parent.name for path in catalog.get_catalog_dir().glob("bundled/*/distribution.yaml")}
+          assert names, "no bundled agents in the package"
+          for name in names:
+              root = catalog._inside(catalog.get_catalog_dir(), f"bundled/{name}")
+              assert (root / "SOUL.md").is_file(), name
+          print(f"PASS: {len(names)} bundled agents readable")
+
+          source = {path.parent.name for path in Path(os.environ["SOURCE_AGENTS"]).glob("*/distribution.yaml")}
+          listed = {row["name"] for row in catalog.catalog_entries_payload(live=False)}
+          assert source and source <= listed, f"not listed offline: {sorted(source - listed)}"
+          print(f"PASS: all {len(source)} bundled agents listed offline")
+          PY
+          )
+
+          echo "=== All bundled agents checks passed ==="
           mkdir -p $out
           echo "ok" > $out/result
         '';
@@ -1705,7 +1749,15 @@ json.dump(sorted(leaf_paths(DEFAULT_CONFIG)), sys.stdout, indent=2)
           reignWithGroups = reign.override {
             extraDependencyGroups = [ "exa" ];
           };
-        in pkgs.runCommand "reign-extra-dependency-groups" { } ''
+          minimalWith = groups: builtins.unsafeDiscardStringContext (reign.override {
+            defaultDependencyGroups = [ ];
+            extraDependencyGroups = groups;
+          }).reignVenv.drvPath;
+        in
+        # `voice` carried faster-whisper before it became [whisper], and a Nix package cannot add it later.
+        assert minimalWith [ "voice" ] == minimalWith [ "voice" "whisper" ];
+        assert minimalWith [ "stt-whisper" ] == minimalWith [ "whisper" ];
+        pkgs.runCommand "reign-extra-dependency-groups" { } ''
           set -e
           echo "=== Checking extraDependencyGroups override evaluates ==="
 

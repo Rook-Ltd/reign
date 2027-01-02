@@ -1,22 +1,26 @@
 name: Plugin Catalog CI
 
-# Admission gate for plugin-catalog entries. Fires ONLY on PRs touching
-# plugin-catalog/** so it can never go red on unrelated PRs.
+# Admission gate for plugin-catalog entries. ci.yaml calls it when a PR touches
+# plugin-catalog/** (the classifier's `plugin_catalog` lane) and requires the
+# result, so a red check here blocks the merge.
 #
 # Two gates:
 #   structural            — cheap schema check, no reign install needed
 #   pinned-source-validate — supply-chain gate: the pinned sha MUST be
 #                            reachable in the entry's repo, and the plugin
 #                            at that exact commit must pass
-#                            `reign plugins validate`.
+#                            `reign plugins validate`. Pull requests only: it
+#                            reads the changed entries from the PR merge commit.
+#
+# No concurrency group: ci.yaml's own group cancels it along with the run.
 
 on:
-  pull_request:
-    paths:
-      - "plugin-catalog/**"
-      - ".github/workflows/plugin-catalog-ci.yml"
-      - "scripts/ci/catalog_validation_batches.py"
-      - "tests/ci/test_catalog_validation_batches.py"
+  workflow_call:
+    inputs:
+      commit:
+        description: Commit to test. Empty keeps the triggering commit.
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -28,6 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
+          ref: ${{ inputs.commit }}
           persist-credentials: false # this job is read-only
 
       - name: Install uv
@@ -53,18 +58,14 @@ jobs:
           # the invariant that EVERYTHING in plugin-catalog/ stays valid.
           python3 scripts/validate_plugin_catalog.py plugin-catalog/
 
-  # Reign: large upstream syncs change hundreds of entries at once, so admission runs in bounded
-  # batches (scripts/ci/catalog_validation_batches.py). pinned-source-validate stays the single
-  # required check and passes only when every batch passed.
-  plan-pinned-source:
-    outputs:
-      matrix: ${{ steps.batches.outputs.matrix }}
-      has-entries: ${{ steps.batches.outputs.has-entries }}
+  pinned-source-validate:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
+          ref: ${{ inputs.commit }}
           # Full commit graph + tags, blobs on demand: the diff below needs the
           # merge commit's first parent, and Reign resolves its own version
           # from the release tags merged into HEAD. A shallow checkout reports
@@ -79,67 +80,24 @@ jobs:
         id: changed
         run: python3 -I "$GITHUB_WORKSPACE/scripts/ci/catalog_changed_entries.py"
 
-      - name: Plan validation batches
-        id: batches
-        env:
-          CHANGED: ${{ steps.changed.outputs.files }}
-        run: |
-          set -euo pipefail
-          MATRIX=$(printf '%s\n' "$CHANGED" | python3 -I "$GITHUB_WORKSPACE/scripts/ci/catalog_validation_batches.py")
-          echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
-          if [ -n "$CHANGED" ]; then echo 'has-entries=true'; else echo 'has-entries=false'; fi >> "$GITHUB_OUTPUT"
-
-  validate-batch:
-    name: validate catalog batch (${{ matrix.batch }})
-    needs: plan-pinned-source
-    if: needs.plan-pinned-source.outputs.has-entries == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      max-parallel: 4
-      matrix: ${{ fromJSON(needs.plan-pinned-source.outputs.matrix) }}
-    steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          fetch-depth: 0
-          filter: blob:none
-          persist-credentials: false
-
-      - name: Fetch upstream release identity
-        run: git fetch --no-tags https://github.com/NousResearch/hermes-agent.git 'refs/tags/v*:refs/tags/v*'
-
       - name: Prepare Reign from the PR's own checkout
+        if: steps.changed.outputs.files != ''
         uses: ./.github/actions/setup-pm
         with:
           toolchain: python
+          packages: node  # Desktop syntax checks resolve Node from the PM store.
           extras: '[]'
 
       - name: Clone each entry at its pinned sha and validate
+        if: steps.changed.outputs.files != ''
         env:
-          CHANGED_FILES: ${{ matrix.files }}
+          CHANGED_FILES: ${{ steps.changed.outputs.files }}
           # A hostile repo URL must never block the job on a credential prompt.
           GIT_TERMINAL_PROMPT: "0"
           # `gh attestation verify` (README rule 17) reads the attestation from
           # GitHub. The gate drops this read-only token from the environment
           # of `reign plugins validate`, which runs pinned-repo code.
           GH_TOKEN: ${{ github.token }}
-        # 1-week grace period until a Reign release ships reign_sdk; flip to --require-sdk-for-added to enforce.
+        # Warn-only for now. Rejecting Python plugins without reign_sdk is due January 31, 2027 and must be switched
+        # on here. It must also cover updates to existing entries; --require-sdk-for-added only covers new ones.
         run: python3 -I "$GITHUB_WORKSPACE/scripts/ci/catalog_validate_pinned_entries.py" --warn-sdk-for-added
-
-  pinned-source-validate:
-    needs: [plan-pinned-source, validate-batch]
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Require every admission batch to pass
-        env:
-          PLAN_RESULT: ${{ needs.plan-pinned-source.result }}
-          HAS_ENTRIES: ${{ needs.plan-pinned-source.outputs.has-entries }}
-          BATCH_RESULT: ${{ needs.validate-batch.result }}
-        run: |
-          test "$PLAN_RESULT" = success
-          if [ "$HAS_ENTRIES" = true ]; then
-            test "$BATCH_RESULT" = success
-          fi

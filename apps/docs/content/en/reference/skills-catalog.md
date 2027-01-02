@@ -28,7 +28,7 @@ If a skill is missing from this list but present in the repo, the catalog is reg
 | [`claude-code`](../user-guide/skills/bundled/autonomous-ai-agents/autonomous-ai-agents-claude-code.md) | Delegate coding to Claude Code CLI (features, PRs). | `autonomous-ai-agents/claude-code` |
 | [`codex`](../user-guide/skills/bundled/autonomous-ai-agents/autonomous-ai-agents-codex.md) | Delegate coding to OpenAI Codex CLI (features, PRs). | `autonomous-ai-agents/codex` |
 | [`computer-use`](../user-guide/skills/bundled/autonomous-ai-agents/autonomous-ai-agents-computer-use.md) | Drive desktop apps using screenshots and UI controls. | `autonomous-ai-agents/computer-use` |
-| [`reign`](../user-guide/skills/bundled/autonomous-ai-agents/autonomous-ai-agents-reign.md) | Use, configure, theme, extend, and orchestrate Reign. | `autonomous-ai-agents/reign` |
+| [`reign`](../user-guide/skills/bundled/autonomous-ai-agents/autonomous-ai-agents-reign.md) | Change how you or this app behave; set up and extend Reign. | `autonomous-ai-agents/reign` |
 
 ## creative
 

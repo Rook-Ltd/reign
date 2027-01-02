@@ -3,7 +3,7 @@
 - Upstream: https://github.com/NousResearch/hermes-agent
 - Branch: main
 - Forked at: 00b2e03c8028cbe9e6b59b03306be300c6a6df8c
-- Synced at: d8778557d325ba4ad5c7da02ec9717c7e7b72e66 (v1.1.2, 2026-12-28)
+- Synced at: 2973acab88a1580343b65a9811748f0c3e14840f (v1.1.3, 2027-01-02)
 - Upstream commit date: 2026-09-01 21:46:46 -0500
 - Cloned: 2026-09-02T02:52Z
 - Remotes: `upstream` = Nous, `origin` = https://github.com/rook-ltd/reign

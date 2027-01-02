@@ -87,7 +87,7 @@ def test_an_explicit_refusal_is_reported_not_called_silence(home, monkeypatch, c
 def shared_root(tmp_path, monkeypatch):
     root = tmp_path / "shared-root"
     root.mkdir()
-    monkeypatch.setattr("reign_constants.get_default_reign_root", lambda: root)
+    monkeypatch.setattr("reign_constants.get_default_reign_root", lambda home=None: root)
     return root
 
 

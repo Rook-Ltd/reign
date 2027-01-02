@@ -38,9 +38,12 @@ def source_built_gui_artifacts(reign_home: Path) -> list[Path]:
     """GUI build artifacts produced by ``reign desktop`` inside the checkout (same ``reign/`` layout
     install.sh uses). The workspace-root node_modules is shared with the TUI, dashboard and other
     workspaces, so only the desktop workspace's own dependencies belong to GUI removal."""
+    from reign_cli.desktop_parked_update import parked_dir
+
     agent_root = reign_home / "reign"
     desktop_dir = agent_root / "apps" / "desktop"
-    return [desktop_dir / "dist", desktop_dir / "release", desktop_dir / "node_modules",
+    return [desktop_dir / "dist", desktop_dir / "release", parked_dir(desktop_dir),
+            desktop_dir / "node_modules",
             reign_home / "desktop-build-stamp.json"]
 
 
@@ -147,8 +150,10 @@ def uninstall_gui(reign_home: Path | None = None, *, remove_userdata: bool = Tru
                 log_success(f"Removed {path}")
                 removed.append(path)
         return found
-    log_info("Removing built GUI artifacts (renderer, release, node_modules)...")
-    _remove_existing([*source_built_gui_artifacts(home), desktop_install_record()])
+    from reign_cli.desktop_parked_update import cancelled_for_uninstall
+    with cancelled_for_uninstall(home / "reign" / "apps" / "desktop"):
+        log_info("Removing built GUI artifacts (renderer, release, node_modules)...")
+        _remove_existing([*source_built_gui_artifacts(home), desktop_install_record()])
     log_info("Removing installed desktop app...")
     if not _remove_existing(packaged_gui_app_paths()):
         log_info("No packaged desktop app found in standard locations")

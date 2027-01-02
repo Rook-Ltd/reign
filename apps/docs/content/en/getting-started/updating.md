@@ -68,6 +68,10 @@ for `install.ps1`, or set `REIGN_INSTALL_CHANNEL=main` before an
 Windows Store, MSIX and bundled desktop installs are unaffected; their channel
 is baked into the package (see below).
 
+:::tip
+`reign update` automatically detects new configuration options and prompts you to add them. If you skipped that prompt, you can manually run `reign config check` to see missing options, then `reign config migrate` to interactively add them.
+:::
+
 ### Bundled desktop updates
 
 Packaged desktop bundles require **macOS 13 Ventura or later on Apple Silicon
@@ -86,6 +90,11 @@ stopping app-owned backends, then hands off to Windows to register and relaunch
 the updated version. A detached waiter attempts automatic relaunch after the
 package version changes. A waiter-registration failure produces a manual-reopen
 warning.
+
+Windows can replace the app only once its gateway has stopped. If Reign is
+working when you choose **Restart to update**, the update dialog lists that work
+first. Reign then closes, waits up to 10 minutes for the work to finish, updates
+and reopens. Anything still running after 10 minutes is stopped.
 
 #### Background update pre-staging
 
@@ -122,8 +131,10 @@ entry lists its `blockMapSize`, else, or if that fails, the full image), unpacks
 Reign runs from its FUSE mount), stops app-owned backends, moves the new AppImage
 into the same folder, and relaunches into the new version, which updates CLI links. A versioned file name such as
 `ReignBundled-<version>-linux-x86_64.AppImage` gives way to the new version's
-file name, and the old file is removed once the new one is in place; a file name
-without a version number is kept.
+file name; a file name without a version number is kept.
+The version you had stays in its folder with `-previous` added to its name until
+the new version's window has opened and connected, then Reign removes it. If the
+new version cannot start, quit Reign and open the `-previous` file to go back.
 An ordinary quit does not install a pending download, and local builds without a
 baked feed URL are replaced externally.
 
@@ -153,32 +164,68 @@ time. The sizes below are approximate and change between releases:
   image. Either is followed by the new build's payload copy under `$XDG_DATA_HOME/reign/bundles/`
   on its first FUSE-mounted launch.
 
-Stable and canary desktop bundles are separate applications. Installing canary
-does not replace stable, including on Windows with MSIX. Each application keeps
-its own desktop state and updates within the channel baked into its build;
-changing channels means installing the other application, not changing a setting.
-The canary icon has a yellow background (dark yellow in dark mode), and its CLI
-command is `reign-canary`.
+#### One-off commit bundles
 
 One-off commit bundles are separate from both release channels and from other
-commit bundles. Their red icons show the short build SHA, also used in the
+commit bundles. They share your Reign home, so back up your data before
+testing one. Their red icons show the short build SHA, also used in the
 `reign-<short-sha>` CLI command. They do not check for or install updates,
 including through `reign update` or `reign update --check`. They explain:
 
 > This build doesn't get updates. Ask the developer who gave it to you for a new build.
 
-Separate applications still share Reigns, configuration, and sessions
-under the same Reign home. Running different builds against one agent is not
-schema isolation: newer builds can change stored data that an older build cannot
-read. Back up shared data before testing. The desktop and standalone CLI warn
-when another live installation uses the same agent; this is advisory, not a
-lock. Desktop post-update notices are scoped to the application, so launching
-canary cannot consume stable's pending notice. The `reign://` URL scheme remains
-shared; the application that most recently registered it handles links.
+### Canary (nightly builds) [#canary-nightly-builds]
 
-:::tip
-`reign update` automatically detects new configuration options and prompts you to add them. If you skipped that prompt, you can manually run `reign config check` to see missing options, then `reign config migrate` to interactively add them.
+**Reign Canary** (`reign-canary`) is the nightly preview of Reign
+Desktop. It installs alongside **Reign** ([Stable](https://hermesagent.com/),
+`reign`) without replacing it, even on Windows. Look for Canary's yellow icon
+(dark yellow in dark mode). Each app keeps its own desktop state and update
+feed. To switch channels, open the other app. You can't change a bundled
+app's channel in Settings or with `reign update --set-channel`.
+
+:::warning[Back up your Reign home before trying Canary]
+Stable and Canary share your agents, configuration, and sessions. Canary can
+change stored data in ways an older build can't read. **Reopening Stable does
+not roll back your data.** Run [`reign backup`](../reference/cli-commands.md#reign-backup)
+before you first open Canary. Keep the archive private because it includes
+credentials.
+
+The default home is `~/.reign/` on macOS and Linux and `%LOCALAPPDATA%\reign\`
+on Windows, or the location set in `REIGN_HOME`. The backup covers
+that home and its named profiles, not just the active one. It skips folders
+that are symlinks or Windows junctions, so back up linked profiles separately.
+On an older Windows installation that still keeps its data in
+`%USERPROFILE%\.reign\`, set it in PowerShell before running the backup:
+`$env:REIGN_HOME = "$env:USERPROFILE\.reign"`.
 :::
+
+Download it from the [Canary downloads page](https://hermes-assets.nousresearch.com/releases/canary/index.html).
+Choose **Reign Desktop** to run the agent on this computer. **Reign Light** is
+a smaller app that only connects to an agent already running on another computer
+or server. To install Reign Desktop:
+
+- **macOS (Apple Silicon, macOS 13 or later):** open the DMG and copy
+  `Reign Canary.app` to Applications. In-app updates use the signed ZIP
+  from `canary-mac.yml`.
+- **Windows 11 22H2 or later (x64 or ARM64):** open
+  [`canary.appinstaller`](https://hermes-assets.nousresearch.com/releases/win32/canary/canary.appinstaller)
+  with Windows App Installer, which also delivers updates. Canary installs
+  outside the Microsoft Store. The Store still manages updates for Stable if
+  you installed it there.
+- **Linux:** when AppImages are listed, download the `x86_64` or `arm64` image,
+  [make it executable](./installation.md#desktop-packages-on-macos-windows-and-linux)
+  and run it. The update feeds are `canary-linux.yml` and
+  `canary-linux-arm64.yml`, respectively. Both builds must pass install and
+  chat checks before they appear on the page.
+
+Canary builds run nightly, but not every night produces a new download. If a
+Stable release moves ahead of Canary's base version, a catch-up build can
+arrive between nightlies. It updates Canary without switching you to Stable.
+
+Desktop and the standalone CLI warn when another installation is using the
+same agent. The warning doesn't prevent both apps from writing to it. Each app
+shows its own post-update notices, but the last app to register `reign://`
+handles those links for both.
 
 ### Passive update notices
 
@@ -238,6 +285,11 @@ API, ACP, cron, agent chat). What an existing install sees on its first update:
   with `/discard <admission_id>` in `reign chat` (or the Desktop/TUI equivalent), or from a
   script with `reign sessions discard <session> --yes`, before later inputs run. A cron delivery a gateway had claimed but not finished is likewise
   fenced `unknown` and recorded `delivery_failed`.
+- **A gateway from v2026.8.19 or older is not replaced for you.** It cannot say what it is still
+  running, so the Desktop app and `reign chat` leave it alone and show the command to run once its
+  work is done: `reign gateway stop`, or `reign gateway uninstall` when a login service runs it.
+  Then open Reign again. To start the current gateway at login, turn **Settings → System → Startup
+  → Run Reign in the background at login** off and on again.
 - **Rolling back is unsupported once the new gateway has written `state.db`.** See
   [Rolling back to an older release](#rolling-back-to-an-older-release).
 
@@ -289,6 +341,8 @@ The restart happens when the gateway is idle: the running gateway keeps serving 
 ```
 
 Chat turns show their session key, model and current tool; cron jobs show the job id, name and the process running them (an external restart-safe worker on systemd installs, otherwise the gateway itself). `reign gateway status` lists the same units while the gateway is draining. To stop waiting, finish or kill the listed work, or start the update with `reign update --force`, which stops every gateway at once and interrupts that work (see [Gateway downtime during an update](#gateway-downtime-during-an-update)). A second `reign update --force` cannot cut short an update that is already waiting: that update holds the update lock, so the second one is refused until it finishes.
+
+On Linux and macOS the update also waits like this before it changes any files. During that first wait you can still open Reign in a terminal: it connects to the running gateway as usual. Once the files are about to change, new connections are refused until the update finishes. The Desktop app is the exception: on the computer being updated it stays closed until the update is done.
 
 The updater's wait is bounded (the `draining (up to …)` figure), the work is not: when that wait runs out on a gateway that is still doing work, the updater and the gateway restart command leave it running and print one line naming what it is still doing. The gateway keeps its restart pending and exits at its first idle moment; its service (systemd, launchd or an external supervisor) then starts it on the new code, and the update's fleet check lists it as `restart pending`, not stale. A gateway started by hand with `gateway run` exits the same way and needs starting again. The pre-swap pause works the same way: it stops nothing that is still working and the update carries on without the pause.
 
@@ -723,6 +777,16 @@ For source installs, review `reign uninstall --dry-run` before removal.
 The default removal can preserve configuration and user data. `--full` also
 removes data. `--data` removes user data without deleting package-owned code.
 These modes are destructive; make a backup first.
+
+The default removal also deletes the tools and Python environments Reign
+downloaded (`tools/`, `installs/`, `environments/` and the `uv`, `pnpm` and
+`partials` folders in `cache/`, all under the default Reign home), usually a
+few GB. It removes only entries Reign created, does not
+follow links, and prints what it keeps and why. The shared folders stay when
+another Reign install or a bundled Desktop app may still use them, or when a
+Reign process is still running. A tool folder you moved with
+`REIGN_RUNTIME_DIR` is named but not deleted. What you chose not to install, such
+as the browser, is remembered for a reinstall in the same place.
 
 Every mode checks `REIGN_HOME` before it removes anything, and exits non-zero
 with the reason (nothing removed) when the directory is a filesystem root, your

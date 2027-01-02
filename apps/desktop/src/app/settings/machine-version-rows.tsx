@@ -1,5 +1,5 @@
 import { useStore } from '@nanostores/react'
-import { LOCAL_CONNECTION_ID } from '@reign/shared'
+import { isAgentToolsOnlyConnection, LOCAL_CONNECTION_ID } from '@reign/shared'
 import { useEffect, useMemo, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -158,7 +158,11 @@ export function MachineVersionList({ checkWindowBackend, id, remote }: MachineVe
   const copy = useMachineVersionCopy()
   const pages = useSettingsPagesCopy()
   const registry = useStore($connectionsRegistry)
-  const connections = registry?.connections ?? NO_CONNECTIONS
+  // A machine with no Reign has no version and nothing to update.
+  const connections = useMemo(
+    () => (registry?.connections ?? NO_CONNECTIONS).filter(row => !isAgentToolsOnlyConnection(row)),
+    [registry?.connections]
+  )
   const sorted = useMemo(() => sortConnectionsForDisplay(connections), [connections])
   const windowMachine = useWindowMachineId() ?? (remote ? null : LOCAL_CONNECTION_ID)
   const updateAll = useUpdateAllMachines(connections)

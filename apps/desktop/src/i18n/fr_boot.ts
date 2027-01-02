@@ -36,10 +36,16 @@ export const frBoot = {
         'Nouvelle tentative en arrière-plan. Vous pouvez continuer à lire et rédiger — ouvrez les paramètres du gateway si le problème persiste.',
       reconnectNow: 'Se reconnecter maintenant',
       connectionSettings: 'Paramètres de connexion',
+      machineUpdating: machine => `Reign sur ${machine} est en cours de mise à jour`,
+      machineUpdatingDetail: 'Ses discussions s’ouvriront à nouveau une fois la mise à jour terminée. Reign se reconnecte tout seul.',
+      gatewayStopped: machine => (machine ? `Reign est arrêté sur ${machine}` : 'Reign est arrêté sur cette machine'),
+      gatewayStoppedDetail: 'Il y a été arrêté volontairement et ne redémarre donc pas tout seul. Démarrez-le quand vous avez besoin de ses discussions.',
+      startStoppedGateway: 'Démarrer Reign',
       gatewaySignInRequired: 'Connexion au gateway requise',
       gatewaySignInRequiredDetail:
         'Reconnectez-vous pour rétablir la connexion. Vos conversations et paramètres sont en sécurité.',
       signInAgain: 'Se reconnecter',
+      machineSignedOut: machine => `Déconnecté de ${machine}`,
       ipcBridgeUnavailable: 'Le pont IPC du desktop est indisponible.'
     },
     causes: {

@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import { Button } from '@/components/ui/button'
 import { CountSkeleton } from '@/components/ui/skeleton'
 import { useI18n } from '@/i18n'
+import { parseFrontmatter } from '@/lib/frontmatter'
 import { Loader2 } from '@/lib/icons'
 import { previewSkillHub, type ProfileScope, profileScopeKey } from '@/reign'
 import type { OfficialSkillInfo } from '@/types/reign'
@@ -11,8 +12,6 @@ import type { OfficialSkillInfo } from '@/types/reign'
 import { PanelPill } from '../../overlays/panel'
 import { asText, prettyName } from '../../settings/helpers'
 import { DetailHeader } from '../primitives'
-
-import { parseFrontmatter } from './frontmatter'
 
 // Detail pane for a not-yet-installed catalog skill.
 export function OfficialSkillDetail({

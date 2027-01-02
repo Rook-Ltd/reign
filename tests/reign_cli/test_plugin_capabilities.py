@@ -236,6 +236,14 @@ class TestLegacyGateCompat:
         )
         assert plugin_capability_granted("oldplug", "tools.override") is True
 
+    @pytest.mark.parametrize("value, granted", [("false", False), ("0", False), ("true", True)])
+    def test_a_quoted_legacy_key_means_what_it_says(self, reign_home, value, granted):
+        (reign_home / "config.yaml").write_text(
+            f'plugins:\n  entries:\n    oldplug:\n      allow_tool_override: "{value}"\n',
+            encoding="utf-8",
+        )
+        assert plugin_capability_granted("oldplug", "tools.override") is granted
+
     def test_legacy_nested_llm_key_still_works(self, reign_home):
         (reign_home / "config.yaml").write_text(
             "plugins:\n  entries:\n    oldplug:\n"
