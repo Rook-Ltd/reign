@@ -87,4 +87,15 @@ for rel in ("apps/desktop/public/nous-girl.png", "apps/desktop/public/nous-girl-
         png(mark, ROOT / rel, 256)
 if (DOCS_IMG / "nous-logo-dark.png").exists():
     png(mark, DOCS_IMG / "nous-logo-dark.png", 150)
+# Upstream v1.x "Portal" interface: its wing glyph (catalog-wing-retro.svg) is a luminance mask in the
+# sidebar badge, the boot-failure screen and catalog art. Swap in a Rook silhouette: the rook outline is
+# the tail of rook-mark.svg's disk path (after the outer arc), closed along its base. Same 78.1x156.92
+# box the CSS sizes the mask to, light fill (luminance mask), no rotation needed (mapping.yaml drops it).
+def _rook_glyph(dst: Path):
+    d = re.findall(r' d="([^"]+)"', (G / "rook-mark.svg").read_text(encoding="utf-8"))[0]
+    start = "560.082031 673.242188"
+    rook = "M " + start + " " + d[d.index(start) + len(start):].strip().rstrip("Z").strip() + " Z"
+    dst.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="78.1" height="156.92" viewBox="194 100 380 640" '
+                   f'fill="none"><path fill="#F2F2F2" d="{rook}"/></svg>\n', encoding="utf-8")
+place(_rook_glyph, ROOT / "apps/desktop/src/assets/catalog-wing-retro.svg")
 print("images placed")

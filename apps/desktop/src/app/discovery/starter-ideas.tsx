@@ -50,6 +50,15 @@ export function LandingGreeting({ target }: LandingProps) {
 
   return (
     <div className="discovery-landing-greeting" data-moment={moment}>
+      <span
+        aria-label="Reign"
+        className="mb-5 block size-20 bg-foreground/20"
+        role="img"
+        style={{
+          mask: `url(${import.meta.env.BASE_URL}rook-mark-outline.svg) center / contain no-repeat`,
+          WebkitMask: `url(${import.meta.env.BASE_URL}rook-mark-outline.svg) center / contain no-repeat`
+        }}
+      />
       <div className="discovery-landing-heading">
         <h1 className="discovery-welcome-title">{heading.title}</h1>
         <p className="discovery-landing-subtitle">{heading.line}</p>

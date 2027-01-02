@@ -728,6 +728,118 @@ post_replace:
       with: "/** Rook green for the primary profile, and the last resort for a draft that\n *  has no name to derive a hue from yet. */\nconst PRIMARY_AVATAR_COLOR = '#4A9D6B'"
     - plain: "primary a nice fixed generic look (a friendly violet squircle)."
       with: "primary a nice fixed generic look (a Rook green squircle)."
+  # Upstream v1.x "Portal" interface (the default since v1.0.0). The rules above only covered the
+  # classic shell, so the update that moved desktops onto Portal showed Nous blue and the Hermes wing.
+  # Palette: Rook forest green replaces Figma's brand blue, and near-black replaces the navy. The
+  # surfaces mix --portal-raw-blue in as a tint, so they pick up a faint green with it. The picker's
+  # other accent swatches stay. place_images.py swaps the wing glyph for a Rook silhouette.
+  - files:
+    - apps/desktop/src/app/redesign/tokens/raw.css
+    replace:
+    - plain: "  --portal-raw-blue: #0000f2;\n"
+      with: "  --portal-raw-blue: #2F6F4A; /* Reign: Rook forest green in place of Figma's blue */\n"
+    - plain: "  --portal-raw-blue-ink-dark: #8585ff;\n"
+      with: "  --portal-raw-blue-ink-dark: #7DB592;\n"
+    - plain: "  --portal-raw-loading-subtitle-light: #565883;\n"
+      with: "  --portal-raw-loading-subtitle-light: #4F6B5A;\n"
+    - plain: "  --portal-raw-loading-subtitle-dark: #9ea0c7;\n"
+      with: "  --portal-raw-loading-subtitle-dark: #9DB5A6;\n"
+    - plain: "  --portal-raw-navy: #0b0b24;\n"
+      with: "  --portal-raw-navy: #0B0D0C;\n"
+    - plain: "  --portal-raw-elevated-dark: #0d0d1e;\n"
+      with: "  --portal-raw-elevated-dark: #101312;\n"
+    - plain: "  --portal-raw-thumb-canvas-dark: #111129;\n"
+      with: "  --portal-raw-thumb-canvas-dark: #111412;\n"
+    - plain: "  --portal-raw-thumb-dark-preview: #0e0e22;\n"
+      with: "  --portal-raw-thumb-dark-preview: #0E100F;\n"
+    - plain: "  --portal-raw-floating-dark: #202033;\n"
+      with: "  --portal-raw-floating-dark: #1E2220;\n"
+    - plain: "  --portal-raw-agent-bot-from: #2727b8;\n"
+      with: "  --portal-raw-agent-bot-from: #2F6F4A;\n"
+    - plain: "  --portal-raw-agent-bot-to: #191a78;\n"
+      with: "  --portal-raw-agent-bot-to: #1E4A31;\n"
+    - plain: "  --portal-raw-slate-selected: #1f202c;\n"
+      with: "  --portal-raw-slate-selected: #1D201E;\n"
+  - files:
+    - apps/desktop/src/themes/portal.ts
+    replace:
+    - plain: "    primary: '#0000f2',\n"
+      with: "    primary: '#2F6F4A',\n"
+    - plain: "    ring: '#0000f2',\n"
+      with: "    ring: '#2F6F4A',\n"
+    - plain: "    background: '#07071a',\n"
+      with: "    background: '#0A0C0B',\n"
+    - plain: "    primary: '#8585ff',\n"
+      with: "    primary: '#7DB592',\n"
+    - plain: "    ring: '#8585ff',\n"
+      with: "    ring: '#7DB592',\n"
+    - plain: "    card: '#131325',\n"
+      with: "    card: '#141716',\n"
+    - plain: "    popover: '#0d0d1e',\n"
+      with: "    popover: '#101312',\n"
+    - plain: "    sidebarBackground: '#0a0a1a',\n"
+      with: "    sidebarBackground: '#0B0D0C',\n"
+    - plain: "    sidebarBorder: '#171727',\n"
+      with: "    sidebarBorder: '#1A1D1B',\n"
+    - plain: "    userBubble: '#131325',\n    userBubbleBorder: '#131325'\n"
+      with: "    userBubble: '#141716',\n    userBubbleBorder: '#141716'\n"
+    - plain: "      --portal-skin-window: #0a0a1a;\n"
+      with: "      --portal-skin-window: #0B0D0C;\n"
+  # apps/desktop/DESIGN.md token tables are generated from raw.css (check_desktop_design_tokens.py
+  # fails CI when they are stale), so they follow the Portal palette rules above.
+  - files:
+    - apps/desktop/DESIGN.md
+    replace:
+    - plain: "| `--portal-raw-blue` | `#0000f2` |"
+      with: "| `--portal-raw-blue` | `#2F6F4A` |"
+    - plain: "| `--portal-raw-blue-ink-dark` | `#8585ff` |"
+      with: "| `--portal-raw-blue-ink-dark` | `#7DB592` |"
+    - plain: "| `--portal-raw-loading-subtitle-light` | `#565883` |"
+      with: "| `--portal-raw-loading-subtitle-light` | `#4F6B5A` |"
+    - plain: "| `--portal-raw-loading-subtitle-dark` | `#9ea0c7` |"
+      with: "| `--portal-raw-loading-subtitle-dark` | `#9DB5A6` |"
+    - plain: "| `--portal-raw-navy` | `#0b0b24` |"
+      with: "| `--portal-raw-navy` | `#0B0D0C` |"
+    - plain: "| `--portal-raw-elevated-dark` | `#0d0d1e` |"
+      with: "| `--portal-raw-elevated-dark` | `#101312` |"
+    - plain: "| `--portal-raw-thumb-canvas-dark` | `#111129` |"
+      with: "| `--portal-raw-thumb-canvas-dark` | `#111412` |"
+    - plain: "| `--portal-raw-thumb-dark-preview` | `#0e0e22` |"
+      with: "| `--portal-raw-thumb-dark-preview` | `#0E100F` |"
+    - plain: "| `--portal-raw-floating-dark` | `#202033` |"
+      with: "| `--portal-raw-floating-dark` | `#1E2220` |"
+    - plain: "| `--portal-raw-agent-bot-from` | `#2727b8` |"
+      with: "| `--portal-raw-agent-bot-from` | `#2F6F4A` |"
+    - plain: "| `--portal-raw-agent-bot-to` | `#191a78` |"
+      with: "| `--portal-raw-agent-bot-to` | `#1E4A31` |"
+    - plain: "| `--portal-raw-slate-selected` | `#1f202c` |"
+      with: "| `--portal-raw-slate-selected` | `#1D201E` |"
+  # The sidebar badge's glyph is now the upright Rook silhouette, so drop the wing's 15deg tilt.
+  - files:
+    - apps/desktop/src/app/redesign/portal-shell.css
+    replace:
+    - plain: "  transform: translate(-50%, -50%) rotate(15deg) scale(0.155);\n"
+      with: "  transform: translate(-50%, -50%) scale(0.155);\n"
+  # The Rook glyph is small enough for Vite to inline as a data: URL, which breaks an unquoted url().
+  - files:
+    - apps/desktop/src/app/chat/sidebar/simplified-global-nav.tsx
+    replace:
+    - plain: "        WebkitMaskImage: `url(${catalogWingRetro})`,\n        maskImage: `url(${catalogWingRetro})`\n"
+      with: "        WebkitMaskImage: `url(\"${catalogWingRetro}\")`,\n        maskImage: `url(\"${catalogWingRetro}\")`\n"
+  # The accent picker's "Nous blue" swatch (classic shell) becomes Rook green.
+  - files:
+    - apps/desktop/src/themes/accents.ts
+    replace:
+    - plain: "  { id: 'nous', name: 'Nous blue', light: NOUS_ACCENT, dark: NOUS_ACCENT },\n"
+      with: "  { id: 'nous', name: 'Rook green', light: NOUS_ACCENT, dark: NOUS_ACCENT },\n"
+    - plain: "export const NOUS_ACCENT = '#0053fd'\n"
+      with: "export const NOUS_ACCENT = '#4A9D6B'\n"
+  # Portal's empty chat: the quiet Rook imagemark above the greeting, as classic's Intro has.
+  - files:
+    - apps/desktop/src/app/discovery/starter-ideas.tsx
+    replace:
+    - regex: '(?<!/>\n)      <div className="discovery-landing-heading">\n        <h1 className="discovery-welcome-title">\{heading\.title\}</h1>'
+      with: "      <span\n        aria-label=\"Reign\"\n        className=\"mb-5 block size-20 bg-foreground/20\"\n        role=\"img\"\n        style={{\n          mask: `url(${import.meta.env.BASE_URL}rook-mark-outline.svg) center / contain no-repeat`,\n          WebkitMask: `url(${import.meta.env.BASE_URL}rook-mark-outline.svg) center / contain no-repeat`\n        }}\n      />\n      <div className=\"discovery-landing-heading\">\n        <h1 className=\"discovery-welcome-title\">{heading.title}</h1>"
   # Dashboard sidebar header: the Rook outline mark (masked, takes the theme's midground)
   # beside "Reign", replacing the two-line "Reign / Agent" lettering.
   - files:
