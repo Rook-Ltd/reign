@@ -249,7 +249,7 @@ def test_kill_and_stream_clients_get_the_sessions_environment_outside_its_scope(
     pidfile, client_dir = tmp_path / "child.pid", tmp_path / "session-bin"
     client_dir.mkdir()
     # A wrapper, not a symlink: a multi-call coreutils (Ubuntu 26.04's) picks its program by argv[0].
-    (client_dir / "session-only-client").write_text(f'#!/bin/sh\nexec {shutil.which("env")} "$@"\n')
+    (client_dir / "session-only-client").write_text(f'#!/bin/sh{chr(10)}exec {shutil.which("env")} "$@"{chr(10)}')
     (client_dir / "session-only-client").chmod(0o755)
     backend = Prefixed()
     backend.exec_prefix = lambda **_: ("session-only-client",)
