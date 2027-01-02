@@ -1,9 +1,9 @@
-# Reign Plugin Catalog
+# Hermes Plugin Catalog
 
-Curated, Nous-approved Reign plugins. Each YAML file in this directory
+Curated, Nous-approved Hermes plugins. Each YAML file in this directory
 (except `removed.yaml`) is one catalog entry, discoverable via
-`reign plugins catalog` / `reign plugins search` and installable with
-`reign plugins install <name>`.
+`hermes plugins catalog` / `hermes plugins search` and installable with
+`hermes plugins install <name>`.
 
 ## Admission policy
 
@@ -12,7 +12,7 @@ meaningful:
 
 <!-- admission-rules:start (mirrored in apps/docs/content/en/developer-guide/plugins/catalog-submission.md; tests/docs_site/test_catalog_rules_mirror.py keeps them identical) -->
 1. **Human-merged gate.** Entries are added *only* via a PR to the
-   `reign` repository, reviewed and merged by a maintainer. There is
+   `hermes-agent` repository, reviewed and merged by a maintainer. There is
    no self-serve registry, no automated ingestion.
 2. **Exact SHA pins are mandatory.** Every entry pins a full 40-character
    commit SHA. Branches, tags, and short SHAs are rejected by the loader.
@@ -22,7 +22,7 @@ meaningful:
    remote `plugin.js` loaders). The exact SHA pin *is* the trust model; a
    self-updater lets an installed copy move to a commit nobody reviewed.
    Updates reach users only through a SHA-bump PR here plus
-   `reign plugins update <name>`. Keep the updater in the standalone
+   `hermes plugins update <name>`. Keep the updater in the standalone
    distribution if you want one; strip it from the catalog build. Downloading
    a separate third-party tool pinned by checksum is not a self-updater; a
    maintainer allows such a file by repo, pinned sha and file hash in
@@ -33,7 +33,7 @@ meaningful:
 5. **Owner-or-major-contributor submissions, or a maintainer-curated sweep.**
    An entry may be submitted by the plugin repository's owner or a major
    contributor to it; drive-by submissions of third-party repos are declined.
-   Reign maintainers may also add entries in batches from a reviewed sweep
+   Hermes maintainers may also add entries in batches from a reviewed sweep
    of community plugins (every pin validated and scanned at the pinned
    commit, self-updater and credential-store checks run, English-first UI).
    Authors of swept-in entries keep control: a PR from the owner adjusting
@@ -43,7 +43,7 @@ meaningful:
    (tools, hooks, middleware, env vars) must match what the plugin actually
    registers at the pinned commit. Validation fails the entry otherwise —
    undeclared capability creep is treated as a security issue.
-7. **The install scanner runs at admission.** `reign plugins validate` includes
+7. **The install scanner runs at admission.** `hermes plugins validate` includes
    the `security scan` check: `dangerous` fails the entry; `caution` findings
    appear as warnings in the CI log and the reviewer reads them before merging.
    In exchange, installs at the pinned SHA accept `caution` without a prompt
@@ -74,35 +74,39 @@ meaningful:
    `Object.defineProperty(...prototype`), which reviewers check by hand (the
    lint does not); a bundled library setting fields on classes it declares
    itself (three.js and the like) is fine,
-   no `eval`/`new Function`, no `import()` of anything but `@reign/plugin-sdk`
+   no `eval`/`new Function`, no `import()` of anything but `@hermes/plugin-sdk`
    / `react` (app bundle chunks, blob or http URLs included), no script-tag
    injection, no reaching into the app's internal stores or its own markup
    (querying `data-slot` / `data-tour` / `data-sidebar` / `data-testid`
    elements from `document`, or a `document.body` MutationObserver, to restyle,
-   hide, click or rewrite core UI). `reign plugins validate` refuses these at
+   hide, click or rewrite core UI). `hermes plugins validate` refuses these at
    admission (`desktop surface` check) and warns, for the reviewer, on raw
-   `window.reignDesktop` bridge calls and on the app's markup selected any
+   `window.hermesDesktop` bridge calls and on the app's markup selected any
    other way (`[data-slot]`, `[data-tree-*]` in CSS text or `closest()`); a
    plugin that needs a capability the SDK lacks asks for an SDK hook instead
-   of patching around it.
-9. **No runtime overrides of Reign core.** A listed plugin extends Reign only
-   through public surfaces: hooks, middleware, provider profiles and the
-   other `register_*` APIs, and Desktop SDK slots and routes. It must not
+   of patching around it. It also refuses an entry the app could never load:
+   JavaScript that does not parse (`desktop syntax`, with the line and the
+   reason), or an import of any other module, a file beside the entry included
+   (`desktop imports`).
+9. **No runtime overrides of Hermes core.** A listed plugin extends Hermes only
+   through public surfaces: the Python SDK (`hermes_sdk`); for plugins still on
+   `register(ctx)`, hooks, middleware, provider profiles and the other
+   `register_*` APIs; and Desktop SDK slots and routes. It must not
    replace, wrap or rebind core functions, methods, module attributes or
    private dicts in place (`AIAgent.<method> = ...`, `setattr(server, ...)`,
    `sys.modules[...]`, writes into a core module's tables). Two plugins
    patching the same seam silently break each other, and every core release
-   can break both. `reign plugins validate` refuses these at admission (`no
+   can break both. `hermes plugins validate` refuses these at admission (`no
    core override` check), and warns (without failing) on each import of an
    undocumented core module and each call to a private method of a core
    object it is handed (`db._execute_write(...)`), by file and line. If the hook you need does not
    exist, open an issue describing it: we would rather add the seam than list
    a patch.
-10. **Dependency security policy is the plugin's.** Reign's 3-day
-   `exclude-newer` release-age check covers Reign's own dependencies only, at
-   the time Reign locks them; a plugin's `python_dependencies` /
+10. **Dependency security policy is the plugin's.** Hermes's 3-day
+   `exclude-newer` release-age check covers Hermes's own dependencies only, at
+   the time Hermes locks them; a plugin's `python_dependencies` /
    `pyproject.toml` install under the plugin's policy (no age check), inside
-   Reign's core constraints: Reign's exact pins cannot move. Reviewers read the
+   Hermes's core constraints: Hermes's exact pins cannot move. Reviewers read the
    dependency list at the pinned SHA: bare floors (`>=X` with no upper bound)
    and floors on the newest release get a request for the oldest
    API-compatible floor plus an upper bound, and authors are strongly
@@ -110,27 +114,31 @@ meaningful:
    their CI) — see the developer guide's *Dependency security policy*. A
    recent floor alone is not grounds to hold an entry.
 
-11. **Credentials come through Reign, never from files.** A plugin gets
-   secrets only through Reign's routes. Its declared `requires_env` and
-   `config_schema` secrets are read with `agent.secret_scope.get_secret(NAME)`,
-   which honours the active agent (a bare `os.environ` read can pick up another
+11. **Credentials come through Hermes, never from files.** A plugin gets
+   secrets only through Hermes's routes. An SDK plugin reads the secrets it
+   declares in `requires_env` or `optional_env` with `services.secrets.get(NAME)`.
+   A plugin still on `register(ctx)` reads its declared `requires_env` and
+   `config_schema` secrets with `agent.secret_scope.get_secret(NAME)`. Both
+   honour the active agent (a bare `os.environ` read can pick up another
    agent's key under multiplexing). A subscription sign-in (Codex / ChatGPT
-   or Nous Portal) is used only through `credentialed_provider_request` with
-   `requires_auth`: Reign attaches the token itself, never hands the plugin its
-   auth objects, and redacts that token from what the response echoes back. An
+   or Nous Portal) is declared under `requires_auth` and used only through
+   `services.http.request(..., auth=...)` in the SDK, or
+   `credentialed_provider_request` on the legacy route: Hermes attaches the token
+   itself, never hands the plugin its auth objects, and redacts that token from
+   what the response echoes back. An
    OAuth client for a third-party API (the user's own Google Cloud client, for
    example) is declared under `oauth:` in `plugin.yaml`, signed in with
-   `reign auth add <plugin>:<id>` and used through the same helper; Reign
+   `hermes auth add <plugin>:<id>` and used through the same call on each route; Hermes
    stores and refreshes that token too. Its `authorize_url`, `token_url` and
-   `hosts` are `https` only, and its `hosts` belong to the API the scopes are for. A plugin never reads `.env` files, Reign's `auth.json`, another tool's login (a
+   `hosts` are `https` only, and its `hosts` belong to the API the scopes are for. A plugin never reads `.env` files, Hermes's `auth.json`, another tool's login (a
    vendor CLI's token file, a browser profile, a keychain) or any other
    credential store directly, and never refreshes, rotates or writes OAuth tokens
-   or presents itself as another vendor's client. If Reign has no route for a
-   credential a plugin needs, ask for one in a Reign issue or PR; the plugin
+   or presents itself as another vendor's client. If Hermes has no route for a
+   credential a plugin needs, ask for one in a Hermes issue or PR; the plugin
    does not work around it.
 12. **Approvals and unattended runs are respected.** A plugin never routes around
-   Reign's approval system: no auto-approving, no disabling guards, and no
-   spawning Reign or shell children that inherit YOLO or non-interactive mode
+   Hermes's approval system: no auto-approving, no disabling guards, and no
+   spawning Hermes or shell children that inherit YOLO or non-interactive mode
    to run commands nobody approved. Anything that waits for a person (a prompt,
    an OAuth browser flow) fails cleanly or times out under cron, the messaging
    gateway and other unattended runs instead of hanging the agent.
@@ -140,23 +148,23 @@ meaningful:
    long-running background processes, stored credentials. Telemetry and usage
    reporting are opt-in. Reviewers summarise these as disclosure lines on the
    entry PR; undisclosed behaviour found in review is a request for changes.
-14. **Compatibility metadata is truthful.** `requires_reign` is a SemVer floor
+14. **Compatibility metadata is truthful.** `requires_hermes` is a SemVer floor
    (`">=0.21.5"`), never a CalVer date, and never newer than the current release.
-   The entry's `requires_reign` is enforced: an install by catalog name refuses
-   on a Reign it rejects, and `reign plugins update` keeps an installed plugin
-   at its current pin until Reign is updated. Declare the same floor in
-   `plugin.yaml` as well, because older Reign versions enforce only that one
+   The entry's `requires_hermes` is enforced: an install by catalog name refuses
+   on a Hermes it rejects, and `hermes plugins update` keeps an installed plugin
+   at its current pin until Hermes is updated. Declare the same floor in
+   `plugin.yaml` as well, because older Hermes versions enforce only that one
    (the loader skips the plugin when it does not match). A portable package
-   (`plugin.json`) has no `requires_reign` field, so the catalog entry's
-   `requires_reign` is its only floor: set one when the package needs a recent
-   Reign (a server declaration key an older release ignores). `version` matches the
-   pinned code, and Python dependencies resolve under Reign's core constraints
-   (`reign plugins validate --install-deps` is what CI runs, on the PR's own Reign;
-   for an entry whose `requires_reign` excludes that Reign, such as a cap below it,
+   (`plugin.json`) has no `requires_hermes` field, so the catalog entry's
+   `requires_hermes` is its only floor: set one when the package needs a recent
+   Hermes (a server declaration key an older release ignores). `version` matches the
+   pinned code, and Python dependencies resolve under Hermes's core constraints
+   (`hermes plugins validate --install-deps` is what CI runs, on the PR's own Hermes;
+   for an entry whose `requires_hermes` excludes that Hermes, such as a cap below it,
    only the capability probe that imports the plugin may fail there, and every other
    check still has to pass).
 15. **No skins or forks of bundled plugins.** A change to a bundled plugin is a
-   PR against `reign`, not a competing listing, and vendor-lookalike skins
+   PR against `hermes-agent`, not a competing listing, and vendor-lookalike skins
    are not listed under Nous branding.
 16. **One listing per plugin lineage.** A fork of a listed community plugin is
    listed only when it is materially different from the original: a different
@@ -188,10 +196,10 @@ meaningful:
    `browser_vault` login backend (`ctx.register_login_backend`) is listed only at
    `tier: verified`, submitted from the password-manager vendor's own repository
    by that vendor, or at `tier: official` when Nous maintains it. Community-tier,
-   fork and third-party listings of a login backend are declined. Reign enforces
+   fork and third-party listings of a login backend are declined. Hermes enforces
    the same rule when the plugin loads: a login backend is accepted only from a
-   plugin bundled with Reign or installed from this catalog at `verified` or
-   `official` tier and at the reviewed pin, as recorded in Reign's own install
+   plugin bundled with Hermes or installed from this catalog at `verified` or
+   `official` tier and at the reviewed pin, as recorded in Hermes's own install
    record (never a file inside the plugin). Local-directory, Git URL, `--ref`,
    `--allow-removed`, project and pip installs are refused, and no setting
    relaxes it.
@@ -237,7 +245,7 @@ tier: community             # official | verified | community (default community
                             # official and verified are set by Nous maintainers only
 category: memory            # desktop | memory | platform | web | tools | voice | automation | models | general
                             # (default desktop) — used by catalog clients for grouping
-requires_reign: ">=0.19"   # optional; enforced at install and update (also declare it in plugin.yaml)
+requires_hermes: ">=0.19"   # optional; enforced at install and update (also declare it in plugin.yaml)
 docs_url: ""                # optional
 version: "1.4.0"            # optional human label for the sha (quote it); shown as "1.4.0 @ abcd1234"
 image: ""                   # optional https image on a GitHub host, 2:1 (e.g. 1200x600), e.g.
@@ -259,31 +267,33 @@ capabilities:
 
 `tier` says who stands behind an entry. `official`: maintained by NousResearch.
 `verified`: verified by the Nous team to come from the company that makes what
-the plugin integrates into Reign, and that company is well known or reputable.
+the plugin integrates into Hermes, and that company is well known or reputable.
 `community`: everything else. Only Nous maintainers set `official` or
 `verified`; a contributor PR that sets either is changed to `community` in
 review. The required `Plugin catalog trusted-tier approval` check
 (`.github/workflows/plugin-catalog-trusted-tier.yml`) blocks any PR that adds an
-entry at `official` or `verified`, moves an entry onto one of them, changes the
-`name`, `repo` or `subdir` of such an entry (also while moving it to `community`),
+entry at `official` or `verified`, moves an entry onto, off or between them,
+deletes such an entry, renames its file, changes its `name`, `repo` or `subdir`,
 sets or changes `default` (`true` or a version spec), changes `platforms`,
-`requires_reign` or `category` on an entry with `default` on, takes a plugin off
+`requires_hermes` or `category` on an entry with `default` on, takes a plugin off
 `removed.yaml`, touches a catalog YAML file whose path is not all lower case, or
 leaves an entry carrying `reviewed_scan_findings` with any change beyond its
 display-only keys (`description`, `title`, `category`, `docs_url`, `image`,
 `screenshots`, `readme`, `known_issues`), until @teknium1 or
-@unsupportedpastels approves it. Pin bumps of an entry already at its tier, dropping a `default`, a move to `community` that
-keeps the source and adding a `removed.yaml` row are not gated. An entry or a
-`removed.yaml` the check cannot read is.
+@unsupportedpastels approves it. Installs follow an entry by its name, so giving up
+a trusted name is reviewed like granting one. Pin bumps of an entry already at its
+tier, dropping a `default`, deleting, renaming or otherwise editing a `community`
+entry and adding a `removed.yaml` row are not gated. An entry or a `removed.yaml` the check
+cannot read is.
 
-`default: true` ships an entry to every Reign home at its pinned commit and
+`default: true` ships an entry to every Hermes home at its pinned commit and
 enables it automatically:
 
 - **Foreground preflight before first backend/gateway start:** Docker
   (`docker/stage2-hook.sh`, default 300 s timeout), Desktop (DMG, MSIX,
   AppImage, and local source backends, default 120 s timeout), and
-  `reign profile create` (120 s timeout)
-  run `python -m reign_cli.default_plugins ensure` in the foreground before
+  `hermes profile create` (120 s timeout)
+  run `python -m hermes_cli.default_plugins ensure` in the foreground before
   starting the local backend/gateway so default plugins and their Python
   dependencies are live for the very first session. If the deadline is reached,
   startup continues while the detached installer child finishes in the
@@ -295,7 +305,7 @@ enables it automatically:
   adopted in place, and the platform reconcile starts the adapter), so a
   container or Desktop start no longer waits on them. `ensure --json` names
   them in `background`; their outcome is in `logs/default-plugins.log`.
-- **Updates and CLI rechecks:** Source installs and `reign update` install
+- **Updates and CLI rechecks:** Source installs and `hermes update` install
   defaults in the foreground across all profile homes. On CLI starts (including
   Nix, Termux, and already-maintained revisions), boot bootstrap rechecks the
   live catalog using local state only (zero network wait) and spawns the
@@ -312,19 +322,19 @@ enables it automatically:
   if still offline); an interrupted install leaves an in-progress marker so the
   next pass reinstalls it cleanly.
 - **Tier and opt-out gates:** Only `official` and `verified` entries may set
-  `default: true` (the validator refuses it elsewhere and Reign ignores it on
+  `default: true` (the validator refuses it elsewhere and Hermes ignores it on
   any other tier). Homes with `security.allow_lazy_installs: false` (or
-  `REIGN_DISABLE_LAZY_INSTALLS=1`) fetch nothing.
+  `HERMES_DISABLE_LAZY_INSTALLS=1`) fetch nothing.
 - **Platforms leaving core:** a `category: platform` default named after a
   platform the running core still bundles (`plugins/platforms/<name>`) is not
   installed by default on that core, since such a plugin stands down there. It
   becomes a default on the first core that drops the platform. Cores released
   before this rule install it anyway, so give such an entry a version spec
   instead of `true`: `default: ">=0.23.6"` (the first release without the
-  platform) is a default only on Reign 0.23.6 or newer, judged like
-  `requires_reign` (a build with an unknown version passes). Cores older than
+  platform) is a default only on Hermes 0.23.6 or newer, judged like
+  `requires_hermes` (a build with an unknown version passes). Cores older than
   the spec form read only `default: true`, so they skip it. Keep the entry's
-  `requires_reign` at the plugin's real floor: that one gates every install,
+  `requires_hermes` at the plugin's real floor: that one gates every install,
   including the move of an existing user's setup off a core that dropped the
   platform before the release that `default` names.
 
@@ -336,7 +346,7 @@ so the Desktop catalog and the docs site never fetch from third-party hosts;
 pin the raw URL to the entry's commit and the picture is as immutable as the
 code.
 
-Every entry gets a page on the Reign Marketplace at
+Every entry gets a page on the Hermes Marketplace at
 `https://hermes-agent.nousresearch.com/marketplace/<name>`, built from these files. Catalog clients can display `screenshots`
 and the README (from `subdir` if set, else the repo root) **at the pinned sha**. README rendering supports GitHub and
 GitLab repositories, is on by default, and accepts `readme: false` to opt out.
@@ -362,7 +372,8 @@ the change and time to update before anything is delisted.
 
 Entries whose repository was deleted, or whose pinned commit no longer exists (force-pushed
 away), are delisted automatically: `.github/workflows/catalog-dead-repos.yml` checks every entry
-each week and opens one PR deleting the dead ones, for a maintainer to review.
+each week and opens one PR deleting the dead ones, for a maintainer to review. When one of them is
+`official` or `verified`, that PR needs the named approval described under `tier` above.
 
 ## Names
 

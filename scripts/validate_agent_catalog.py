@@ -538,7 +538,7 @@ def _check_identity(data: dict, errors: list[str]) -> None:
             errors.append(
                 f"{key} must not use Official, Verified or a check mark; the tier badge shows that"
             )
-        if _plain("Rook") in plain or (key, plain) == ("maintainer", "nous"):
+        if any(_plain(name) in plain for name in ("Rook", "Nous" " Research")) or (key, plain) == ("maintainer", "nous"):
             errors.append(f"{key} must not name Rook; only official agents are its own")
 
 

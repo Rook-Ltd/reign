@@ -1611,6 +1611,14 @@ post_replace:
       - plain: "type ReignGateway, type ProfileScope } from '@/reign'"
         with:  "type ProfileScope, type ReignGateway } from '@/reign'"
 
+  # The rename turns the reserved "Nous Research" into "Rook". Reserve both: upstream's official
+  # agents still carry the Nous name, and its tests check that a community entry can't claim it.
+  - files:
+      - "scripts/validate_agent_catalog.py"
+    replace:
+      - plain: "if _plain(\"Rook\") in plain or (key, plain) == (\"maintainer\", \"nous\"):"
+        with:  "if any(_plain(name) in plain for name in (\"Rook\", \"Nous\" \" Research\")) or (key, plain) == (\"maintainer\", \"nous\"):"
+
 # Files whose Reign state is fully produced by the rules above (or whose overlay hunks are
 # obsolete); make_overlay.py never puts them in the overlay.
 overlay_exclude:

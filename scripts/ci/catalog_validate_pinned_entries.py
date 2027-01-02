@@ -190,10 +190,9 @@ def _checkout_pin(repo: str, sha: str, clone_dir: str) -> None:
             raise EntryRejected(f"clone failed for {repo}")
         time.sleep(_CLONE_RETRY_SECONDS)
     # Pins can outlive their branch: fetch the declared object when the clone's advertised refs
-    # no longer include it.
+    # no longer include it. Best effort: an unknown sha is rejected by the commit check below.
     if _run(["git", "-C", clone_dir, "cat-file", "-e", sha], stderr=subprocess.DEVNULL).returncode != 0:
-        if _run(["git", "-C", clone_dir, "fetch", "--no-tags", "origin", sha], timeout=_CLONE_SECONDS).returncode != 0:
-            raise EntryRejected(f"cannot fetch pinned sha {sha} from {repo}")
+        _run(["git", "-C", clone_dir, "fetch", "--no-tags", "origin", sha], timeout=_CLONE_SECONDS)
     # The pin must name a commit object -- a tag-object sha would peel to a commit the reviewer
     # never declared as the pin.
     kind = _run(["git", "-C", clone_dir, "cat-file", "-t", sha],
