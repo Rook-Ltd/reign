@@ -17,7 +17,7 @@ named approver makes it. Pin bumps and other edits of an
 entry already at its tier, dropping a ``default`` and a move off a trusted tier that keeps the source do
 not, nor does adding a ``removed.yaml`` row or spelling a listed repo another way. A rename counts as a
 new entry. An entry or a ``removed.yaml`` that cannot be read, before or after the change, or a PR file
-list GitHub truncated, is gated (fail closed).
+list GitHub truncated without a complete-tree proof that the catalog is unchanged, is gated (fail closed).
 
 The verdict is a commit status (``CONTEXT``) on the head commit, so it is shared by every open PR
 into the default branch with that head, and is judged across all of them (``verdict``). It is posted by
@@ -210,17 +210,69 @@ def _blocked(removed_list: dict | str | None) -> set[str]:
 MAX_ENTRIES_READ = 300
 
 
+def _catalog_tree_identity(fetch: Fetch, repo: str, ref: str) -> tuple[str, str, str, str] | None:
+    """Identity of the single canonical catalog directory in a complete, nonrecursive root tree.
+
+    No catalog content is executed or checked out. Equal Git tree hashes prove all nested path
+    names, modes and object IDs are unchanged. Missing, malformed, truncated or case-aliased
+    roots cannot prove absence of catalog changes and must keep the existing fail-closed gate.
+    """
+    try:
+        root = _get(fetch, f"/repos/{repo}/git/trees/{ref}")
+    except RuntimeError:
+        return None
+    if not isinstance(root, dict) or root.get("truncated") is not False:
+        return None
+    rows = root.get("tree")
+    if not isinstance(rows, list):
+        return None
+    paths = set()
+    matches = []
+    for row in rows:
+        if not isinstance(row, dict):
+            return None
+        path = row.get("path")
+        if not isinstance(path, str) or not path or "/" in path or path in paths:
+            return None
+        sha = row.get("sha")
+        mode = row.get("mode")
+        kind = row.get("type")
+        if (not isinstance(sha, str) or re.fullmatch(r"[0-9a-f]{40}", sha) is None
+                or (kind, mode) not in (("tree", "040000"), ("blob", "100644"),
+                                        ("blob", "100755"), ("blob", "120000"), ("commit", "160000"))):
+            return None
+        paths.add(path)
+        if path.lower() == "plugin-catalog":
+            matches.append(row)
+    if len(matches) != 1:
+        return None
+    row = matches[0]
+    sha = row.get("sha")
+    if (row["path"] != "plugin-catalog" or row.get("type") != "tree"
+            or row.get("mode") != "040000" or not isinstance(sha, str)
+            or re.fullmatch(r"[0-9a-f]{40}", sha) is None):
+        return None
+    return row["path"], row["type"], row["mode"], sha
+
+
 def gated_entries(fetch: Fetch, repo: str, pr: dict) -> list[str]:
     """``path: grant`` for each entry the PR grants trust to (``_grant``) or takes off the removal list."""
     head = pr["head"]["sha"]
     compare = _get(fetch, f"/repos/{repo}/compare/{pr['base']['sha']}...{head}")
     base = compare["merge_base_commit"]["sha"]
     files = _pages(fetch, f"/repos/{repo}/pulls/{pr['number']}/files")
-    # The files endpoint stops at 3,000 entries without saying so; an entry past the cap would
-    # read as ungated, so an incomplete list is gated as a whole (fail closed).
-    gated = [] if len(files) >= pr["changed_files"] else [
-        f"the PR file list stops at {len(files)} of {pr['changed_files']} files"]
+    # GitHub's PR file list stops at 3,000. Keep the fail-closed decision unless the exact
+    # merge-base and head root trees independently prove the entire catalog is unchanged.
+    # A visible catalog path contradicting that proof also keeps the existing gate.
     touched = {path for c in files for path in (c["filename"], c.get("previous_filename")) if path}
+    gated = []
+    if len(files) < pr["changed_files"]:
+        before = _catalog_tree_identity(fetch, repo, base)
+        after = _catalog_tree_identity(fetch, repo, head)
+        visible_catalog = any(path.lower() == "plugin-catalog" or path.lower().startswith("plugin-catalog/")
+                              for path in touched)
+        if before is None or before != after or visible_catalog:
+            gated.append(f"the PR file list stops at {len(files)} of {pr['changed_files']} files")
     # A checkout that ignores letter case writes another spelling over the real file, whatever it says.
     gated += [f"{path}: catalog file paths are lower case" for path in sorted(touched)
               if _is_entry(path) and path != path.lower()]

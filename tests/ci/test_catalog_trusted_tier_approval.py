@@ -39,7 +39,8 @@ def _pr(number: int, files: list[dict], reviews: list[dict], changed_files: int 
             "_indexed": indexed}
 
 
-def _github(base: dict[str, str], head: dict[str, str], prs: list[dict], search_status: int = 200):
+def _github(base: dict[str, str], head: dict[str, str], prs: list[dict], search_status: int = 200,
+            root_trees: dict | None = None):
     """A canned GitHub API: file trees at the merge base and the head, open PRs on head ``h``."""
     posted: list[dict] = []
     trees = {"mb": base, "h": head}
@@ -69,6 +70,9 @@ def _github(base: dict[str, str], head: dict[str, str], prs: list[dict], search_
             return 200, same_branch if page_one else []
         if route.startswith("/repos/o/r/compare/"):
             return 200, {"merge_base_commit": {"sha": "mb"}}
+        if route.startswith("/repos/o/r/git/trees/"):
+            ref = route.rsplit("/", 1)[-1]
+            return (root_trees or {}).get(ref, (404, None))
         parts = route.split("/")  # ['', 'repos', 'o', 'r', 'pulls', N, (files|reviews)]
         pr = by_number.get(int(parts[5]))
         if pr is None or pr["base"]["repo"]["full_name"] != "o/r":
@@ -418,3 +422,59 @@ def test_a_failed_first_lookup_still_blocks_the_head_before_dying(monkeypatch):
     with pytest.raises(urllib.error.HTTPError):
         gate.main(["--sha", "h", "--base", "main", "--relay-title", "Relay PR 7"], fetch=fetch)
     assert [p["state"] for p in posted] == ["pending"]
+
+
+def _root_tree(*rows, truncated=False):
+    return 200, {"truncated": truncated, "tree": list(rows)}
+
+
+def _catalog_root(sha="a" * 40, path="plugin-catalog", kind="tree", mode="040000"):
+    return {"path": path, "type": kind, "mode": mode, "sha": sha}
+
+
+def test_truncated_list_with_complete_equal_catalog_root_trees_needs_no_named_approval(monkeypatch):
+    pr = _pr(7, [{"filename": "docs/changed.md", "status": "modified"}], [], changed_files=8267)
+    roots = {"mb": _root_tree(_catalog_root(), {"path": "old-docs", "type": "tree", "mode": "040000", "sha": "c" * 40}),
+             "h": _root_tree(_catalog_root(), {"path": "new-docs", "type": "tree", "mode": "040000", "sha": "d" * 40})}
+    fetch, posted = _github({}, {}, [pr], root_trees=roots)
+    assert _status(monkeypatch, fetch, posted) == "success"
+    assert gate.gated_entries(fetch, "o/r", pr) == []
+
+
+@pytest.mark.parametrize("invalid", [
+    _root_tree(_catalog_root("b" * 40)),  # different subtree
+    _root_tree(_catalog_root(), truncated=True),
+    _root_tree(),
+    _root_tree(_catalog_root(path="Plugin-Catalog")),
+    _root_tree(_catalog_root(), _catalog_root(path="Plugin-Catalog")),
+    _root_tree(_catalog_root(), _catalog_root()),
+    _root_tree(_catalog_root(kind="blob", mode="120000")),
+    _root_tree(_catalog_root(mode="100644")),
+    _root_tree(_catalog_root(sha="not-a-sha")),
+    _root_tree(_catalog_root(), {"path": "plugin-catalog/x.yaml"}),
+    _root_tree(_catalog_root(), {"path": "malformed"}),
+    (200, {"tree": [_catalog_root()]}),  # no completeness flag
+    (200, {"truncated": False, "tree": "not-a-list"}),
+    (503, None),
+    (404, None),
+])
+def test_truncated_list_unproven_catalog_identity_fails_closed(monkeypatch, invalid):
+    pr = _pr(7, [{"filename": "docs/changed.md", "status": "modified"}], [], changed_files=8267)
+    for roots in ({"mb": _root_tree(_catalog_root()), "h": invalid},
+                  {"mb": invalid, "h": _root_tree(_catalog_root())}):
+        fetch, posted = _github({}, {}, [pr], root_trees=roots)
+        assert _status(monkeypatch, fetch, posted) == "failure"
+        assert gate.gated_entries(fetch, "o/r", pr) == ["the PR file list stops at 1 of 8267 files"]
+
+
+@pytest.mark.parametrize("filename,previous", [
+    ("plugin-catalog/x.yaml", None),
+    ("docs/x.yaml", "Plugin-Catalog/x.yaml"),
+])
+def test_truncated_list_visible_catalog_touch_cannot_be_waived(monkeypatch, filename, previous):
+    pr = _pr(7, [{"filename": filename, "previous_filename": previous, "status": "modified"}],
+             [], changed_files=8267)
+    roots = {"mb": _root_tree(_catalog_root()), "h": _root_tree(_catalog_root())}
+    fetch, posted = _github({}, {}, [pr], root_trees=roots)
+    assert _status(monkeypatch, fetch, posted) == "failure"
+    assert "the PR file list stops at 1 of 8267 files" in gate.gated_entries(fetch, "o/r", pr)
