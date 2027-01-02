@@ -1475,6 +1475,15 @@ post_replace:
       - plain: "MATCH 'erm'"
         with:  "MATCH 'eig'"
 
+  # Reign pins cross-spawn under builder-util (Joel OK'd 2026-12-08). A rule, not a hand edit:
+  # upstream keeps adding overrides right below this line, and the adjacent-hunk merge
+  # conflicted on it in the v1.1.3 sync.
+  - files:
+      - "pnpm-workspace.yaml"
+    replace:
+      - regex: "(?m)^(  '@electron/osx-sign>isbinaryfile': [^\\n]*\\n)(?!  # Reign: makensis)"
+        with:  "\\1  # Reign: makensis.cmd rejects cross-spawn 7.1's batch-file quoting (\"\" inside a quoted -X\n  # arg -> 'unterminated string'), breaking the NSIS installer. builder-util only passes our\n  # own build config to it. Drop once electron-builder spawns makensis.exe or quotes for it.\n  'builder-util>cross-spawn': 7.0.6\n"
+
 # Files whose Reign state is fully produced by the rules above (or whose overlay hunks are
 # obsolete); make_overlay.py never puts them in the overlay.
 overlay_exclude:

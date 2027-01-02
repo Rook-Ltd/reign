@@ -255,7 +255,8 @@ def main() -> None:
             print(f"  merged Reign's hand edit to {wf} with upstream's change")
         else:
             print(f"  DROPPED Reign's hand edit to {wf}: it conflicts with upstream's change; redo it or add a mapping rule")
-    manifests = [p for p in conflicted if p.endswith("package.json") or p.endswith("pyproject.toml")]
+    # Lockfile inputs: regenerating on top of conflict markers in one of these crashes the tool.
+    manifests = [p for p in conflicted if p.endswith(("package.json", "pyproject.toml", "pnpm-workspace.yaml"))]
     relocked = args.lockfiles and not manifests
     if args.lockfiles and manifests:
         print(f"  not regenerating lockfiles: {', '.join(manifests)} conflicted (resolve, then rerun them)")
