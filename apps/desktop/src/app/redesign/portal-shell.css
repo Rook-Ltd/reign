@@ -466,7 +466,7 @@ html[data-reign-desktop-host='browser']:root[data-shell='portal'] [data-slot='gl
   mask-position: 0 0;
   mask-repeat: no-repeat;
   mask-size: 78.1px 156.92px;
-  transform: translate(-50%, -50%) rotate(15deg) scale(0.155);
+  transform: translate(-50%, -50%) scale(0.155);
   transform-origin: center;
 }
 

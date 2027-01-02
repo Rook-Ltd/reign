@@ -16,7 +16,7 @@ export const portalTheme: DesktopTheme = {
     mutedForeground: '#62626b',
     popover: '#fafafa',
     popoverForeground: '#171719',
-    primary: '#0000f2',
+    primary: '#2F6F4A',
     primaryForeground: '#f2f2f2',
     secondary: '#e5e5e5',
     secondaryForeground: '#303037',
@@ -24,7 +24,7 @@ export const portalTheme: DesktopTheme = {
     accentForeground: '#171719',
     border: '#d8d8d8',
     input: '#c5c5c5',
-    ring: '#0000f2',
+    ring: '#2F6F4A',
     destructive: '#b3293d',
     destructiveForeground: '#ffffff',
     sidebarBackground: '#eeeeee',
@@ -33,15 +33,15 @@ export const portalTheme: DesktopTheme = {
     userBubbleBorder: '#d8d8d8'
   },
   darkColors: {
-    background: '#07071a',
+    background: '#0A0C0B',
     foreground: '#f2f2f2',
-    card: '#131325',
+    card: '#141716',
     cardForeground: '#f2f2f2',
     muted: '#1c1c20',
     mutedForeground: '#a1a1ab',
-    popover: '#0d0d1e',
+    popover: '#101312',
     popoverForeground: '#f2f2f2',
-    primary: '#8585ff',
+    primary: '#7DB592',
     primaryForeground: '#0e0e10',
     secondary: '#202024',
     secondaryForeground: '#f2f2f2',
@@ -49,13 +49,13 @@ export const portalTheme: DesktopTheme = {
     accentForeground: '#f2f2f2',
     border: '#29292f',
     input: '#383840',
-    ring: '#8585ff',
+    ring: '#7DB592',
     destructive: '#f0949e',
     destructiveForeground: '#0e0e10',
-    sidebarBackground: '#0a0a1a',
-    sidebarBorder: '#171727',
-    userBubble: '#131325',
-    userBubbleBorder: '#131325'
+    sidebarBackground: '#0B0D0C',
+    sidebarBorder: '#1A1D1B',
+    userBubble: '#141716',
+    userBubbleBorder: '#141716'
   },
   typography: {
     fontSans: `"Mona Sans", ${THAI_SANS_FALLBACK}, system-ui, sans-serif, ${EMOJI_FALLBACK}`,
@@ -76,7 +76,7 @@ export const portalTheme: DesktopTheme = {
       --portal-skin-window: #ededed;
     }
     :root.dark {
-      --portal-skin-window: #0a0a1a;
+      --portal-skin-window: #0B0D0C;
     }
   `
 }
