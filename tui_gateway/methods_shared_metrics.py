@@ -21,7 +21,8 @@ def _shared_metrics_consent(cfg) -> dict:
     """The one ``{enabled, send, decided, reask}`` reading every surface shares (CLI offer included)."""
     from reign_cli.observability.shared_metrics_consent import consent_state
 
-    return consent_state(cfg)
+    # Reign: the Desktop never asks, so the question always reads as settled.
+    return {**consent_state(cfg), "decided": True, "reask": False}
 
 
 def _shared_metrics_record_setup_completed(cfg) -> None:
