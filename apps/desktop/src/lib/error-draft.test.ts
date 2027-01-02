@@ -145,7 +145,7 @@ it.each([
   const start = performance.now()
   draft(text)
   const took = performance.now() - start
-  expect(took).toBeLessThan(50)
+  expect(took).toBeLessThan(250)
 })
 
 it('cannot attach a file or run a command', () => {

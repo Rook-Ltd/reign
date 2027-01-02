@@ -56,9 +56,9 @@ describe('ToolServiceLogo', () => {
     const wrap = container.querySelector('[data-slot="tool-service-logo"]')
     expect(wrap?.getAttribute('data-service-logo')).toBe('reign')
     const imgs = [...(wrap?.querySelectorAll('img') ?? [])]
-    expect(imgs).toHaveLength(2)
-    expect(imgs[0]?.getAttribute('src')).toContain('nous-girl.png')
-    expect(imgs[1]?.getAttribute('src')).toContain('nous-girl-dark.png')
+    // Reign: BrandMark is the single Rook mark in both themes.
+    expect(imgs).toHaveLength(1)
+    expect(imgs[0]?.getAttribute('src')).toContain('rook-mark.png')
     expect(screen.queryByTestId('fallback-glyph')).toBeNull()
   })
 

@@ -1619,6 +1619,32 @@ post_replace:
       - plain: "if _plain(\"Rook\") in plain or (key, plain) == (\"maintainer\", \"nous\"):"
         with:  "if any(_plain(name) in plain for name in (\"Rook\", \"Nous\" \" Research\")) or (key, plain) == (\"maintainer\", \"nous\"):"
 
+  # Reign's BrandMark is the single Rook mark in both themes, not the light/dark nous-girl pair.
+  - files:
+      - "apps/desktop/src/components/ui/tool-service-logo.test.tsx"
+    replace:
+      - plain: "    expect(imgs).toHaveLength(2)\n    expect(imgs[0]?.getAttribute('src')).toContain('nous-girl.png')\n    expect(imgs[1]?.getAttribute('src')).toContain('nous-girl-dark.png')\n"
+        with:  "    // Reign: BrandMark is the single Rook mark in both themes.\n    expect(imgs).toHaveLength(1)\n    expect(imgs[0]?.getAttribute('src')).toContain('rook-mark.png')\n"
+  # git 2.56 (GitHub's Ubuntu 26.04 runners) words the orphaned-gitfile error differently.
+  - files:
+      - "apps/desktop/electron/git-worktree-ops.test.ts"
+    replace:
+      - plain: "'git'), /fatal: not a git repository: /)"
+        with:  "'git'), /fatal: (?:not a git repository|gitfile does not point to a valid repository): /)"
+  # The codemod leaves HermesBundled in this fixture URL but renames the archive name the code matches.
+  - files:
+      - "apps/desktop/electron/updater/mac-delta-update.test.ts"
+    replace:
+      - plain: "/HermesBundled-1.0."
+        with:  "/ReignBundled-1.0."
+  # A catastrophic regex costs seconds on 20,000 characters; 50 ms is tuned for upstream's 16-vCPU
+  # runners and fails on GitHub's 4-vCPU ones (58 ms seen on #28).
+  - files:
+      - "apps/desktop/src/lib/error-draft.test.ts"
+    replace:
+      - plain: "  expect(took).toBeLessThan(50)\n"
+        with:  "  expect(took).toBeLessThan(250)\n"
+
 # Files whose Reign state is fully produced by the rules above (or whose overlay hunks are
 # obsolete); make_overlay.py never puts them in the overlay.
 overlay_exclude:
