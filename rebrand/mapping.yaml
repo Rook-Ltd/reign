@@ -1647,6 +1647,13 @@ post_replace:
 
 # Files whose Reign state is fully produced by the rules above (or whose overlay hunks are
 # obsolete); make_overlay.py never puts them in the overlay.
+  - files:                # v1.1.3: the TinyASR release archives hold `hermes-asr` (upstream's program); only PM's package id is renamed
+      - "pm/speech_packages.py"
+    replace:
+      - plain: 'binary_rel = {"win32": "reign-asr.exe", "posix": "reign-asr"}'
+        with: 'binary_rel = {"win32": "hermes-asr.exe", "posix": "hermes-asr"}'
+      - plain: 'f"reign-asr-{version}-{triple}.{ext}"'
+        with: 'f"hermes-asr-{version}-{triple}.{ext}"'
 overlay_exclude:
   - "tests/reign_cli/test_skin_engine.py"
   - "reign_cli/banner.py"

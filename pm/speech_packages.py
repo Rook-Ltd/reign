@@ -20,7 +20,7 @@ class ReignAsr(BinaryPackage):
     optional = True
     default = True
     on_path = False
-    binary_rel = {"win32": "reign-asr.exe", "posix": "reign-asr"}
+    binary_rel = {"win32": "hermes-asr.exe", "posix": "hermes-asr"}
 
     def verify(self, entry: Path, target: str) -> str:
         if target == "linux-arm64-bionic":
@@ -33,7 +33,7 @@ class ReignAsr(BinaryPackage):
         triple = _RUST_TRIPLE[target].replace("-unknown-linux-gnu", "-unknown-linux-musl")
         ext = "zip" if target.startswith("win32") else "tar.gz"
         return (f"https://github.com/NousResearch/hermes-asr/releases/download/v{version}/"
-                f"reign-asr-{version}-{triple}.{ext}")
+                f"hermes-asr-{version}-{triple}.{ext}")
 
     def known_sha256(self, version: str, url: str) -> Optional[str]:
         return _github_release_digests("NousResearch/hermes-asr", f"v{version}").get(url.rsplit("/", 1)[-1])
